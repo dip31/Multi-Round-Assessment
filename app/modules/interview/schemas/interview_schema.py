@@ -275,6 +275,7 @@ class QuestionAnalysisResult(BaseModel):
     depth_level: str = "Basic"  # Surface, Basic, Good, Strong, Expert
     confidence: float = 0.8  # 0-1, separate from score
     interview_type: Optional[str] = None
+    expected_answer: Optional[str] = None
 
 
 class CompetencyChange(BaseModel):

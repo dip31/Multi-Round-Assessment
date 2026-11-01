@@ -9,6 +9,7 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, Float
+from sqlalchemy.exc import IntegrityError
 
 from app.models.advanced_proctoring import AdvancedProctoringEvent, VIOLATION_RISK_SCORES
 from app.schemas.advanced_proctoring import AdvancedProctorEventRequest, ProctoringSessionSummary
@@ -60,9 +61,26 @@ class AdvancedProctoringService:
             event_metadata=metadata,
         )
         
-        db.add(event)
-        db.commit()
-        db.refresh(event)
+        try:
+            db.add(event)
+            db.commit()
+            db.refresh(event)
+        except IntegrityError:
+            # The database intentionally deduplicates identical event types
+            # within the same second. Treat a repeated browser event as
+            # idempotent instead of returning a 500 to the client.
+            db.rollback()
+            event = (
+                db.query(AdvancedProctoringEvent)
+                .filter(
+                    AdvancedProctoringEvent.session_id == event_data.session_id,
+                    AdvancedProctoringEvent.event_type == event_data.event_type,
+                )
+                .order_by(desc(AdvancedProctoringEvent.created_at))
+                .first()
+            )
+            if event is None:
+                raise
 
         # Calculate risk score in Python (trigger may have written it too)
         risk_score = self._calculate_event_risk(event)

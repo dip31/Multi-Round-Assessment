@@ -5,11 +5,13 @@ import Timer from '../components/Timer';
 import Toast from '../components/shared/Toast';
 import ProctoringWarning from '../components/ProctoringWarning';
 import { getNextQuestion, submitAnswer } from '../services/aptitudeService';
-import { getSessionStatus, startCodingAfterAptitude } from '../services/sessionService';
+import { getSessionStatus, startCodingAfterAptitude, abandonPracticeRound } from '../services/sessionService';
 import { useAdvancedProctoring } from '../hooks/useAdvancedProctoring';
 import { stopProctoringSession } from '../services/proctoringService';
+import { isMockDriveSession, getMockDriveId, getMockDriveCompletionUrl } from '../utils/mockDriveContext';
 
-const MAX_QUESTIONS = 10;
+// Fallback default if backend doesn't provide max_questions
+const DEFAULT_MAX_QUESTIONS = 10;
 
 export default function AptitudeTest() {
     const navigate = useNavigate();
@@ -27,6 +29,7 @@ export default function AptitudeTest() {
 
     const [questionCount, setQuestionCount] = useState(0);
     const [answersHistory, setAnswersHistory] = useState([]); // 'answered' | 'skipped'
+    const [maxQuestions, setMaxQuestions] = useState(DEFAULT_MAX_QUESTIONS); // Dynamic max questions from backend
 
     const [timeRemaining, setTimeRemaining] = useState(null);
     const [showSubmitModal, setShowSubmitModal] = useState(false);
@@ -38,32 +41,116 @@ export default function AptitudeTest() {
     const [proctoringBlocked, setProctoringBlocked] = useState(false);
     const [testTerminated, setTestTerminated] = useState(false);
     const [testFinished, setTestFinished] = useState(null);
+    
+    // Mock Drive context tracking
+    const [mockDriveContext, setMockDriveContext] = useState(null);
+    const [isMockDrive, setIsMockDrive] = useState(false);
 
     const startTimeRef = useRef(null);
     const retryTimeoutRef = useRef(null);
     const questionCountRef = useRef(0);
+    const maxQuestionsRef = useRef(DEFAULT_MAX_QUESTIONS); // Ref for completion logic
     const noFaceTimeoutRef = useRef(null);
     const stopMonitoringRef = useRef(null);
+    const sessionIdRef = useRef(null);
+    const roundIdRef = useRef(null);
+
+    useEffect(() => {
+        sessionIdRef.current = sessionId;
+    }, [sessionId]);
+
+    useEffect(() => {
+        roundIdRef.current = roundId;
+    }, [roundId]);
+
+    // Add ref to track assessment mode for cleanup
+    const assessmentModeRef = useRef(null);
+
+    useEffect(() => {
+        assessmentModeRef.current = isMockDrive ? 'mock_drive' : 'practice';
+    }, [isMockDrive]);
+
+    useEffect(() => {
+        return () => {
+            const mode = assessmentModeRef.current;
+            const sessionIdForCleanup = sessionIdRef.current;
+            const roundIdForCleanup = roundIdRef.current;
+            
+            console.log('[MOCK_DRIVE_DIAGNOSTIC] AptitudeTest cleanup effect executing', {
+                assessment_mode: mode,
+                sessionId: sessionIdForCleanup,
+                roundId: roundIdForCleanup,
+                will_call_abandonPracticeRound: mode === 'practice' && !!roundIdForCleanup,
+            });
+
+            // Always stop proctoring monitoring
+            stopMonitoringRef.current?.();
+            
+            // Always stop proctoring session
+            if (sessionIdForCleanup) {
+                void stopProctoringSession(sessionIdForCleanup).catch((error) => {
+                    console.debug('Unable to finalize proctoring session during unmount:', error);
+                });
+            }
+            
+            // ONLY call abandonPracticeRound during Practice Mode
+            // Never call it during Mock Drive
+            if (mode === 'practice' && roundIdForCleanup) {
+                console.log('[PRACTICE_MODE_DIAGNOSTIC] Calling abandonPracticeRound for aptitude round:', roundIdForCleanup);
+                void abandonPracticeRound(roundIdForCleanup, 'aptitude').catch((error) => {
+                    console.debug('Unable to release practice round during unmount:', error);
+                });
+            } else if (mode === 'mock_drive') {
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Skipping abandonPracticeRound (Mock Drive mode)');
+            }
+        };
+    }, []);
 
     const finalizeAndGoToResult = useCallback(async () => {
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] finalizeAndGoToResult called', {
+            assessment_mode: isMockDrive ? 'mock_drive' : 'practice',
+            isMockDrive,
+            mockDriveContext,
+            sessionId,
+            roundId,
+            current_route: window.location.pathname,
+        });
+
         try {
             stopMonitoringRef.current?.();
             if (sessionId) {
                 await stopProctoringSession(sessionId);
             }
+            
+            // Check if this is a mock drive session
+            if (isMockDrive && mockDriveContext?.mock_drive_id) {
+                // For mock drive, navigate to inter-round instead of results
+                const driveId = mockDriveContext.mock_drive_id;
+                const targetUrl = getMockDriveCompletionUrl(driveId);
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Navigating to Mock Drive completion', {
+                    driveId,
+                    targetUrl,
+                });
+                navigate(targetUrl);
+                return;
+            }
+            
+            console.log('[PRACTICE_MODE_DIAGNOSTIC] Calling startCodingAfterAptitude');
             await startCodingAfterAptitude();
-        } catch {
+        } catch (error) {
+            console.warn('[MOCK_DRIVE_DIAGNOSTIC] Error in finalization:', error);
             // Ignore session finalization errors and continue to the result page.
         } finally {
-            if (sessionId && roundId) {
-                // For practice mode, go to the summary page first
-                navigate(`/result/${sessionId}/${roundId}`);
+            // Only navigate to results if NOT a mock drive
+            if (!isMockDrive) {
+                const destination = sessionId && roundId ? `/result/${sessionId}/${roundId}` : '/result';
+                console.log('[PRACTICE_MODE_DIAGNOSTIC] Navigating to results', { destination });
+                navigate(destination);
             } else {
-                // Fallback for non-practice mode
-                navigate('/result');
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Skipping result navigation (Mock Drive mode)');
             }
         }
-    }, [navigate, sessionId, roundId]);
+    }, [navigate, sessionId, roundId, isMockDrive, mockDriveContext]);
 
     // Guard: proctoring violations should not terminate the test until the first
     // question has been shown. This prevents camera-init errors from killing
@@ -169,16 +256,20 @@ export default function AptitudeTest() {
         questionCountRef.current = questionCount;
     }, [questionCount]);
 
+    useEffect(() => {
+        maxQuestionsRef.current = maxQuestions;
+    }, [maxQuestions]);
+
     const fetchQuestion = useCallback(async () => {
-        console.log('🔍 DEBUG: fetchQuestion called, questionCount:', questionCountRef.current);
+        console.log('🔍 DEBUG: fetchQuestion called, questionCount:', questionCountRef.current, 'maxQuestions:', maxQuestionsRef.current);
         
         if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
 
-        if (questionCountRef.current >= MAX_QUESTIONS) {
+        if (questionCountRef.current >= maxQuestionsRef.current) {
             console.log('🔍 DEBUG: Max questions reached, setting testFinished');
             setTestFinished({
                 reason: 'completed',
-                message: 'You have completed all 10 questions in this round. Click below to review your results.'
+                message: `You have completed all ${maxQuestionsRef.current} questions in this round. Click below to review your results.`
             });
             return;
         }
@@ -227,7 +318,7 @@ export default function AptitudeTest() {
             console.log('🔍 DEBUG: Setting loading to false');
             setLoading(false);
         }
-    }, [practiceType, subject]);
+    }, [practiceType, subject, navigate]);
 
     const isInitialized = useRef(false);
 
@@ -239,13 +330,100 @@ export default function AptitudeTest() {
         try {
             const status = await getSessionStatus();
             setSessionId(status.id);
-            if (status.rounds && status.rounds.length > 0) {
-                // Find the active aptitude round (or the last completed one if just finished)
-                const aptRounds = status.rounds.filter(r => ['aptitude', 'mcq', 'technical', 'combined'].includes(r.round_type));
-                if (aptRounds.length > 0) {
-                    setRoundId(aptRounds[aptRounds.length - 1].id);
-                }
+            
+            // Check if this is a mock drive session
+            const isMockDriveCtx = isMockDriveSession(status);
+            setIsMockDrive(isMockDriveCtx);
+            
+            if (isMockDriveCtx) {
+                const driveId = getMockDriveId(status);
+                setMockDriveContext({
+                    mock_drive_id: driveId,
+                    mode: 'mock_drive',
+                });
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] AptitudeTest initialization', {
+                    assessment_mode: 'mock_drive',
+                    isMockDrive: true,
+                    mockDriveContext: { mock_drive_id: driveId, mode: 'mock_drive' },
+                    sessionId: status.id,
+                    roundId: null,
+                    route: window.location.pathname,
+                });
+            } else {
+                console.log('[PRACTICE_MODE_DIAGNOSTIC] AptitudeTest initialization', {
+                    assessment_mode: 'practice',
+                    isMockDrive: false,
+                    mockDriveContext: null,
+                    sessionId: status.id,
+                    roundId: null,
+                    route: window.location.pathname,
+                });
             }
+            
+            // Find the active aptitude round and get its configuration
+            let activeAptRound = null;
+            if (status.rounds && status.rounds.length > 0) {
+                // Find the ACTIVE aptitude round (not just any round)
+                const aptRounds = status.rounds.filter(r => 
+                    ['aptitude', 'mcq', 'technical', 'combined'].includes(r.round_type)
+                );
+                activeAptRound = aptRounds.find(r => r.status === 'active');
+                
+                if (activeAptRound) {
+                    setRoundId(activeAptRound.id);
+                    console.log(isMockDriveCtx ? '[MOCK_DRIVE_DIAGNOSTIC]' : '[PRACTICE_MODE_DIAGNOSTIC]', 'Active round ID set:', activeAptRound.id);
+                } else if (aptRounds.length > 0) {
+                    // No active round, but aptitude rounds exist (possibly completed/expired)
+                    console.warn('[WARNING] Aptitude rounds exist but none are active:', aptRounds.map(r => ({ id: r.id, status: r.status })));
+                    const lastRound = aptRounds[aptRounds.length - 1];
+                    activeAptRound = lastRound;  // Use as fallback for max_questions
+                    setRoundId(lastRound.id);
+                    console.log('[WARNING] Using last round ID as fallback:', lastRound.id, 'status:', lastRound.status);
+                } else {
+                    console.error('[ERROR] No aptitude rounds found in session');
+                    setError('No active assessment round found. Please start an assessment from the dashboard.');
+                    navigate('/dashboard');
+                    return;
+                }
+            } else {
+                console.error('[ERROR] No rounds found in session status');
+                setError('No assessment session found. Please start an assessment from the dashboard.');
+                navigate('/dashboard');
+                return;
+            }
+            
+            // Read max_questions from the active round configuration
+            // CRITICAL FIX: Read from activeAptRound, not from status properties that don't exist
+            let backendMaxQuestions = DEFAULT_MAX_QUESTIONS;
+            
+            if (activeAptRound && typeof activeAptRound.max_questions === 'number') {
+                // FOUND: Use the configured question count from the round
+                backendMaxQuestions = activeAptRound.max_questions;
+                console.log(isMockDriveCtx ? '[MOCK_DRIVE_DIAGNOSTIC]' : '[PRACTICE_MODE_DIAGNOSTIC]', 
+                    'Using max_questions from active round:', backendMaxQuestions);
+            } else if (isMockDriveCtx) {
+                // MOCK DRIVE ERROR: Configuration missing - this should NOT happen
+                console.error('[MOCK_DRIVE_ERROR] Mock Drive round missing max_questions configuration!', {
+                    activeAptRound,
+                    will_use_default: DEFAULT_MAX_QUESTIONS,
+                });
+                // For Mock Drive, show error instead of silently using default
+                setError(`Assessment configuration error: Question count not configured. Please contact support.`);
+                navigate('/dashboard');
+                return;
+            } else {
+                // PRACTICE MODE: Fallback to default is acceptable
+                console.warn('[PRACTICE_MODE_DIAGNOSTIC] No max_questions in round, using default:', DEFAULT_MAX_QUESTIONS);
+            }
+            
+            console.log('[MOCK_DRIVE_DIAGNOSTIC] Backend max_questions resolution:', {
+                from_active_round: activeAptRound?.max_questions,
+                resolved: backendMaxQuestions,
+                is_mock_drive: isMockDriveCtx,
+            });
+            
+            setMaxQuestions(backendMaxQuestions);
+            
             setTimeRemaining(status.time_remaining_seconds ?? 1800);
         } catch (err) {
             if (!err.response) {
@@ -486,12 +664,12 @@ export default function AptitudeTest() {
                 main question card is rendered in the central panel below) */}
             <div className="md:hidden border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-3">
                 <div className="flex justify-between text-sm text-[var(--color-text-secondary)] font-medium mb-2">
-                    <span>Question {displayCount} of {MAX_QUESTIONS}</span>
+                    <span>Question {displayCount} of {maxQuestions}</span>
                 </div>
                 <div className="h-1.5 w-full bg-[var(--color-bg-elevated)] overflow-hidden rounded-full">
                     <div
                         className="h-full bg-[var(--color-accent)] transition-all duration-300"
-                        style={{ width: `${(displayCount / MAX_QUESTIONS) * 100}%` }}
+                        style={{ width: `${(displayCount / maxQuestions) * 100}%` }}
                     />
                 </div>
             </div>
@@ -513,7 +691,7 @@ export default function AptitudeTest() {
                         <div className="flex-1 overflow-y-auto p-6 sm:p-8">
                             <div className="mb-6 flex items-center justify-between">
                                 <span className="text-sm font-semibold tracking-wide text-[var(--color-text-secondary)] uppercase">
-                                    Question {displayCount} of {MAX_QUESTIONS}
+                                    Question {displayCount} of {maxQuestions}
                                 </span>
                             </div>
                             <QuestionCard
@@ -544,7 +722,7 @@ export default function AptitudeTest() {
                             TEST PROGRESS
                         </h3>
                         <div className="grid grid-cols-5 gap-3 mb-8">
-                            {Array.from({ length: MAX_QUESTIONS }).map((_, i) => {
+                            {Array.from({ length: maxQuestions }).map((_, i) => {
                                 const num = i + 1;
                                 let stateCls = "border-[var(--color-progress-not-visited)] bg-transparent text-[var(--color-text-secondary)]";
 
@@ -590,12 +768,12 @@ export default function AptitudeTest() {
                         <div className="mt-8 pt-6 border-t border-[var(--color-border)]">
                             <div className="flex justify-between text-xs text-[var(--color-text-secondary)] tracking-wider font-mono mb-2">
                                 <span>COMPLETION</span>
-                                <span>{displayCount - 1}/{MAX_QUESTIONS}</span>
+                                <span>{displayCount - 1}/{maxQuestions}</span>
                             </div>
                             <div className="h-2 w-full bg-[var(--color-bg-primary)] overflow-hidden rounded-full border border-[var(--color-border)]/50">
                                 <div
                                     className="h-full bg-[var(--color-text-secondary)] opacity-50 transition-all duration-300"
-                                    style={{ width: `${((displayCount - 1) / MAX_QUESTIONS) * 100}%` }}
+                                    style={{ width: `${((displayCount - 1) / maxQuestions) * 100}%` }}
                                 />
                             </div>
                         </div>

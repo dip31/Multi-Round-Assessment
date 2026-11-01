@@ -6,7 +6,7 @@ GET /report/analytics - Get candidate's own analytics data
 
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from pydantic import BaseModel
 
@@ -115,6 +115,8 @@ def get_candidate_analytics(
         apt_round_ids = [r.id for r in completed_apt_rounds]
         attempts = db.query(AptitudeAttempt).filter(
             AptitudeAttempt.round_id.in_(apt_round_ids)
+        ).options(
+            joinedload(AptitudeAttempt.question).joinedload(AptitudeQuestion.topic)
         ).all()
         
         apt_total = len(attempts)

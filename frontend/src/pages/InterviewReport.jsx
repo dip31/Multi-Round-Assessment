@@ -114,7 +114,7 @@ export default function InterviewReport() {
                     <section className="mb-8 rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
                         <h2 className="text-lg font-bold text-indigo-950">Retell-hosted interview report</h2>
                         <p className="mt-1 text-sm text-indigo-800">
-                            EDI5 did not score individual answers in this mode. Select EDI5 Core for adaptive questions and per-answer scoring.
+                            Retell provides the conversation transcript. Groq evaluates every question and answer using this round's focus ({report.voice_mode === 'retell_hosted' ? report.question_wise_analysis?.questions?.[0]?.interview_type || 'interview' : 'interview'}).
                         </p>
                         {report.retell_analysis?.call_summary && (
                             <div className="mt-4">
@@ -139,7 +139,7 @@ export default function InterviewReport() {
                 )}
 
                 {}
-                {report.is_edi5_scored && report.question_wise_analysis && (
+                {report.question_wise_analysis && (
                     <QuestionWiseAnalysis analysis={report.question_wise_analysis} />
                 )}
 

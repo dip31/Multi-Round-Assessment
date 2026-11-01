@@ -60,6 +60,8 @@ class QuestionAnalysis:
     depth_level: str = "Basic"  # Surface, Basic, Good, Strong, Expert
     interview_turn_id: Optional[int] = None
     pool_question_id: Optional[str] = None
+    expected_answer: str = ""
+    interview_type: Optional[str] = None
 
 
 @dataclass
@@ -335,6 +337,8 @@ class InterviewAnalysisService:
             depth_level=analysis_result.depth_level,
             interview_turn_id=turn_id,
             pool_question_id=pool_question_id,
+            expected_answer=analysis_result.expected_answer,
+            interview_type=interview_type,
         )
     
     def _get_pool_expected_concepts(
@@ -428,6 +432,8 @@ Focus on:
             for ce in (analysis.concept_evaluations or []):
                 if ce.evidence:
                     evidence_dict[ce.concept] = ce.evidence
+            if analysis.expected_answer:
+                evidence_dict["__expected_answer__"] = analysis.expected_answer
             
             if existing:
                 # Update existing
@@ -448,7 +454,10 @@ Focus on:
                 existing.max_score = analysis.max_score
                 existing.depth_level = analysis.depth_level
                 existing.confidence = analysis.confidence
-                existing.interview_type = analysis.question_type.lower() if analysis.question_type else "technical"  # F-13 fix
+                existing.interview_type = (
+                    analysis.interview_type
+                    or (analysis.question_type or "technical").lower()
+                )
             else:
                 # Create new
                 qa_record = InterviewQuestionAnalysis(
@@ -471,7 +480,10 @@ Focus on:
                     max_score=analysis.max_score,
                     depth_level=analysis.depth_level,
                     confidence=analysis.confidence,
-                    interview_type=analysis.question_type.lower() if analysis.question_type else "technical",  # F-13 fix
+                    interview_type=(
+                        analysis.interview_type
+                        or (analysis.question_type or "technical").lower()
+                    ),
                 )
                 db.add(qa_record)
             
@@ -526,6 +538,8 @@ Focus on:
                 depth_level=analysis_result.depth_level,
                 interview_turn_id=turn.id,
                 pool_question_id=getattr(turn, 'question_id', None),
+                expected_answer=analysis_result.expected_answer,
+                interview_type=interview.phase.lower() if interview.phase else "technical",
             )
             question_analyses.append(qa)
             

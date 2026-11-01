@@ -26,13 +26,14 @@ from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
 from app.database.db import get_db
 from app.models.assessment import AssessmentRound, AssessmentSession
 from app.models.user import User
+from app.models.faculty_practice_assessment import FacultyPracticeRoundAttempt
 from app.schemas.assessment import RoundResponse, SessionResponse
 from app.services.session_service import (
     advance_to_next_round,
@@ -48,11 +49,14 @@ from app.services.session_service import (
     start_round,
 )
 from app.services.assessment_context_service import (
+    create_context,
     get_or_create_practice_context,
     get_default_practice_policy,
+    complete_context,
     is_context_available,
     can_create_attempt,
 )
+from app.services.faculty_practice_assignment_service import validate_assigned_round_start
 from app.modules.practice.services.practice_result_service import (
     get_round_result_summary,
     get_round_detailed_review,
@@ -94,6 +98,8 @@ class PracticeStatusResponse(BaseModel):
 class PracticeStartRequest(BaseModel):
     round_type: str
     practice_type: Optional[str] = None  # mcq | technical | combined | coding | interview
+    assignment_id: Optional[int] = Field(default=None, ge=1)
+    assessment_round_id: Optional[int] = Field(default=None, ge=1)
 
 
 class PracticeStartResponse(BaseModel):
@@ -136,6 +142,11 @@ class CompleteRoundResponse(BaseModel):
     message: str
 
     model_config = {"from_attributes": True}
+
+
+class AbandonRoundRequest(BaseModel):
+    round_id: int
+    round_type: str
 
 
 # ── Helpers ───────────────────────────────────────────────────────────
@@ -188,7 +199,7 @@ def start_practice(
     """Idempotent practice start with context awareness.
 
     M2-E: Creates an AssessmentContext for practice mode.
-    
+
     - If the user has no active session: creates context + session, activates selected round.
     - If the user already has an active session: returns existing state (resume) if matching round type.
     - Returns HTTP 409 if a different round type is already active.
@@ -200,13 +211,24 @@ def start_practice(
             detail="Invalid round type. Must be aptitude, coding, or interview.",
         )
 
+    if bool(payload.assignment_id) != bool(payload.assessment_round_id):
+        raise HTTPException(status_code=400, detail="Both assignment_id and assessment_round_id are required for an assigned round.")
+    assigned = None
+    if payload.assignment_id is not None:
+        assigned = validate_assigned_round_start(
+            db, current_user, payload.assignment_id, payload.assessment_round_id
+        )
+        _, _, assigned_definition, _ = assigned
+        configured_type = (assigned_definition.configuration or {}).get("practice_type")
+        if assigned_definition.round_type != payload.round_type or configured_type != payload.practice_type:
+            raise HTTPException(status_code=400, detail="Requested engine type does not match the assigned round configuration.")
+
     existing_session = get_active_session(db, current_user.id)
 
     if existing_session is not None:
         # Resume or switch: return existing active session and round.
         _require_session_not_expired(existing_session)
 
-        # Practice mode always allows free round switching — no blocking.
         # Determine if this session belongs to a practice context.
         context_obj = None
         if existing_session.context_id:
@@ -220,6 +242,12 @@ def start_practice(
         )
 
         active_round = get_active_round(db, existing_session.id)
+        if assigned is not None:
+            assigned_attempt = assigned[3]
+            if assigned_attempt is None or assigned_attempt.session_id != existing_session.id:
+                raise HTTPException(status_code=409, detail="Finish the active assessment attempt before starting this assignment round.")
+            if active_round is None or active_round.id != assigned_attempt.round_id:
+                raise HTTPException(status_code=409, detail="The assigned round is no longer active.")
         if active_round is None:
             # No active round — start the requested one.
             active_round = start_round(db, existing_session.id, payload.round_type, payload.practice_type)
@@ -227,8 +255,15 @@ def start_practice(
         elif active_round.round_type == payload.round_type and active_round.practice_type == payload.practice_type:
             # Same round already active — resume it.
             message = f"Resuming active {active_round.round_type} round."
+        elif is_practice:
+            # Independent practice allows switching at any time. Release the
+            # previous round so a stale browser session cannot block practice.
+            complete_round(db, active_round.id, current_user.id)
+            _finalize_session_score(db, existing_session.id)
+            active_round = start_round(db, existing_session.id, payload.round_type, payload.practice_type)
+            message = f"Switched to {active_round.round_type} round."
         elif progression_mode == "independent":
-            # Practice mode: close current round, start the requested one.
+            # Non-practice contexts may explicitly permit round switching.
             complete_round(db, active_round.id, current_user.id)
             active_round = start_round(db, existing_session.id, payload.round_type, payload.practice_type)
             message = f"Switched to {active_round.round_type} round."
@@ -249,34 +284,97 @@ def start_practice(
 
     # New session: create context + session + activate first round.
     # M2-E: Create practice context
-    context = get_or_create_practice_context(db, current_user.id)
-    
+    if assigned is None:
+        context = get_or_create_practice_context(db, current_user.id)
+    else:
+        assignment, assessment, assigned_definition, existing_attempt = assigned
+        if existing_attempt is not None:
+            raise HTTPException(status_code=409, detail="The assigned round has already been attempted.")
+        context = create_context(
+            db,
+            mode="practice",
+            purpose=f"faculty_assignment:{assignment.id}",
+            policy_id=get_default_practice_policy(db).id,
+            student_id=current_user.id,
+            created_by_id=assessment.faculty_id,
+            availability_start=assessment.availability_start,
+            availability_end=assessment.availability_end,
+        )
+
     # Check availability (practice has no restrictions, but enforce for future modes)
     if not is_context_available(context):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Practice assessment is not currently available.",
         )
-    
+
     # Check attempt limits (practice is unlimited, but enforce for future modes)
     if not can_create_attempt(db, context):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Maximum attempts reached for this assessment.",
         )
-    
+
     # Create session with context
     new_session = create_session(db, user_id=current_user.id, context_id=context.id)
-    
+
+    if assigned is not None and new_session.context_id != context.id:
+        existing_context = db.query(AssessmentContext).filter_by(id=new_session.context_id).first()
+        expected_purpose = f"faculty_assignment:{assigned[0].id}"
+        complete_context(db, context.id)
+        if existing_context is None or existing_context.purpose != expected_purpose:
+            raise HTTPException(
+                status_code=409,
+                detail="Finish the active assessment attempt before starting this assignment round.",
+            )
+
     progression_mode = context.policy.progression_mode if context.policy else "sequential"
-    if progression_mode == "independent":
+    if assigned is not None:
+        round_type_to_start = assigned_definition.round_type
+        practice_type_to_use = (assigned_definition.configuration or {}).get("practice_type")
+    elif progression_mode == "independent":
         round_type_to_start = payload.round_type
         practice_type_to_use = payload.practice_type
     else:
         round_type_to_start = ROUND_ORDER[0]
         practice_type_to_use = None
-        
+
     first_round = start_round(db, new_session.id, round_type_to_start, practice_type_to_use)
+
+    if assigned is not None:
+        assignment, _, assigned_definition, _ = assigned
+        try:
+            db.add(FacultyPracticeRoundAttempt(
+                assignment_id=assignment.id,
+                assessment_round_id=assigned_definition.id,
+                session_id=new_session.id,
+                round_id=first_round.id,
+            ))
+            db.commit()
+        except Exception:
+            db.rollback()
+            existing_attempt = db.query(FacultyPracticeRoundAttempt).filter_by(
+                assignment_id=assignment.id,
+                assessment_round_id=assigned_definition.id,
+            ).first()
+            existing_session = db.query(AssessmentSession).filter_by(
+                id=existing_attempt.session_id if existing_attempt else None,
+                user_id=current_user.id,
+            ).first()
+            existing_round = db.query(AssessmentRound).filter_by(
+                id=existing_attempt.round_id if existing_attempt else None,
+                session_id=existing_session.id if existing_session else None,
+                status="active",
+            ).first()
+            if existing_attempt and existing_session and existing_round:
+                return PracticeStartResponse(
+                    session_id=existing_session.id,
+                    session_status=existing_session.status,
+                    active_round=RoundResponse.model_validate(existing_round),
+                    is_new=False,
+                    message=f"Resuming active {existing_round.round_type} round.",
+                )
+            raise HTTPException(status_code=409, detail="This assignment round could not be linked to the practice attempt.")
 
     return PracticeStartResponse(
         session_id=new_session.id,
@@ -406,9 +504,6 @@ def complete_practice_round(
     if completed is None:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to complete round.")
 
-    from app.services.proctoring_service import stop_proctoring_session
-    stop_proctoring_session(db, completed.session_id)
-
     context_obj = None
     if session.context_id:
         from app.services.assessment_context_service import get_context
@@ -422,9 +517,9 @@ def complete_practice_round(
         else (context_obj.policy.progression_mode if context_obj and context_obj.policy else "sequential")
     )
 
-    if progression_mode == "independent":
-        # Independent practice: complete ROUND only, session remains active for more practice
-        # This allows the user to practice multiple rounds in the same session
+    if is_practice:
+        # Keep the practice session open so students can choose another round
+        # type or repeat the same type without forced sequencing.
         message = f"{payload.round_type.capitalize()} round completed. Ready for next practice."
         if completed.practice_type:
             practice_label = {
@@ -435,8 +530,12 @@ def complete_practice_round(
                 'interview': 'Interview'
             }.get(completed.practice_type, payload.round_type.capitalize())
             message = f"{practice_label} round completed. Ready for next practice."
-        
-        # Session stays in_progress, user can start another practice round
+
+        _finalize_session_score(db, session.id)
+        session_completed = False
+        next_round_obj = None
+    elif progression_mode == "independent":
+        message = f"{payload.round_type.capitalize()} round completed. Ready for next round."
         session_completed = False
         next_round_obj = None
     else:
@@ -467,6 +566,80 @@ def complete_practice_round(
         session_completed=session_completed,
         next_round=RoundResponse.model_validate(next_round_obj) if next_round_obj else None,
         message=message,
+    )
+
+
+@router.post(
+    "/abandon-round",
+    response_model=CompleteRoundResponse,
+    summary="Stop an active independent practice round",
+)
+def abandon_practice_round(
+    payload: AbandonRoundRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CompleteRoundResponse:
+    """Release an active practice round when the student leaves the test.
+
+    The practice session remains open so another round type can be started
+    immediately, while the abandoned round is retained in history.
+    """
+    assessment_round = get_owned_round(db, payload.round_id, current_user.id)
+    if assessment_round is None:
+        raise HTTPException(status_code=404, detail="Round not found or does not belong to you.")
+    if assessment_round.round_type != payload.round_type:
+        raise HTTPException(
+            status_code=400,
+            detail=f"round_type mismatch: expected {assessment_round.round_type}, got {payload.round_type}",
+        )
+
+    session = get_owned_session(db, assessment_round.session_id, current_user.id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if assessment_round.status == "active":
+        complete_round(db, assessment_round.id, current_user.id)
+        _finalize_session_score(db, session.id)
+        db.refresh(session)
+
+    return CompleteRoundResponse(
+        round_id=assessment_round.id,
+        round_status=assessment_round.status,
+        session_status=session.status,
+        session_completed=False,
+        next_round=None,
+        message="Practice round stopped. You can start another practice round.",
+    )
+
+
+@router.post(
+    "/abandon-active",
+    response_model=CompleteRoundResponse,
+    summary="Stop the authenticated student's active practice round",
+)
+def abandon_active_practice_round(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CompleteRoundResponse:
+    """Release the active round without requiring the client to know its ID."""
+    session = get_active_session(db, current_user.id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="No active practice session found.")
+    active_round = get_active_round(db, session.id)
+    if active_round is None:
+        raise HTTPException(status_code=404, detail="No active practice round found.")
+    if active_round.practice_type is None:
+        raise HTTPException(status_code=409, detail="The active session is not an independent practice round.")
+
+    complete_round(db, active_round.id, current_user.id)
+    _finalize_session_score(db, session.id)
+    db.refresh(session)
+    return CompleteRoundResponse(
+        round_id=active_round.id,
+        round_status="completed",
+        session_status=session.status,
+        session_completed=False,
+        next_round=None,
+        message="Practice round stopped. You can start another practice round.",
     )
 
 
@@ -618,7 +791,7 @@ def get_practice_round_result(
     session = get_owned_session(db, session_id, current_user.id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found or not owned by user.")
-    
+
     result = get_round_result_summary(db, session_id, round_id)
     if result is None:
         raise HTTPException(

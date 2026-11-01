@@ -148,6 +148,8 @@ class ApprovedQuestionPool(Base):
     approved_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
     detected_role: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    generation_cache_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    interview_type: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), server_default=func.now(), nullable=True)
 
     @property

@@ -40,3 +40,16 @@ export const startPractice = async (roundType, practiceType = null) => {
     const response = await api.post('/practice/start', payload);
     return response.data;
 };
+
+export const abandonPracticeRound = async (roundId, roundType) => {
+    const response = await api.post('/practice/abandon-round', {
+        round_id: roundId,
+        round_type: roundType,
+    });
+    return response.data;
+};
+
+export const abandonActivePracticeRound = async () => {
+    const response = await api.post('/practice/abandon-active');
+    return response.data;
+};

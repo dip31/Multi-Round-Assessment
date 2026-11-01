@@ -6,6 +6,10 @@ import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
 import PracticeOverview from './pages/PracticeOverview';
 import MockDriveOverview from './pages/MockDriveOverview';
+import MockDriveBriefing from './pages/MockDriveBriefing';
+import MockDriveOrchestrator from './pages/MockDriveOrchestrator';
+import MockDriveInterRound from './pages/MockDriveInterRound';
+import MockDriveCompletion from './pages/MockDriveCompletion';
 import Profile from './pages/Profile';
 import Instructions from './pages/Instructions';
 import AptitudeTest from './pages/AptitudeTest';
@@ -33,6 +37,10 @@ import AdminRoute from './components/AdminRoute';
 import RoleRoute from './components/RoleRoute';
 import FacultyDashboard from './pages/FacultyDashboard';
 import TPODashboard from './pages/TPODashboard';
+import TPOStudentsPage from './pages/TPOStudentsPage';
+import TPOMockDrivesPage from './pages/TPOMockDrivesPage';
+import TPOAnalyticsPage from './pages/TPOAnalyticsPage';
+import TPOReadinessPage from './pages/TPOReadinessPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
@@ -181,6 +189,38 @@ export default function App() {
           }
         />
         <Route
+          path="/mock-drive/:driveId/briefing"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <MockDriveBriefing />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/mock-drive/:driveId/orchestrator"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <MockDriveOrchestrator />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/mock-drive/:driveId/inter-round"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <MockDriveInterRound />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/mock-drive/:driveId/completion"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <MockDriveCompletion />
+            </RoleRoute>
+          }
+        />
+        <Route
           path="/mock-drive/available"
           element={
             <RoleRoute allowedRoles={['student']}>
@@ -235,6 +275,38 @@ export default function App() {
           element={
             <RoleRoute allowedRoles={['tpo', 'admin']}>
               <TPODashboard />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/tpo/students"
+          element={
+            <RoleRoute allowedRoles={['tpo', 'admin']}>
+              <TPOStudentsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/tpo/mock-drives"
+          element={
+            <RoleRoute allowedRoles={['tpo', 'admin']}>
+              <TPOMockDrivesPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/tpo/readiness"
+          element={
+            <RoleRoute allowedRoles={['tpo', 'admin']}>
+              <TPOReadinessPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/tpo/analytics"
+          element={
+            <RoleRoute allowedRoles={['tpo', 'admin']}>
+              <TPOAnalyticsPage />
             </RoleRoute>
           }
         />

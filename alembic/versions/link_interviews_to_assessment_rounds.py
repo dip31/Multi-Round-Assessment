@@ -16,20 +16,27 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "interview_sessions",
-        sa.Column(
-            "round_id",
-            sa.Integer(),
-            sa.ForeignKey("assessment_rounds.id", ondelete="CASCADE"),
-            nullable=True,
-        ),
-    )
-    op.create_index(
-        "ix_interview_sessions_round_id",
-        "interview_sessions",
-        ["round_id"],
-    )
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    columns = {column["name"] for column in inspector.get_columns("interview_sessions")}
+    if "round_id" not in columns:
+        op.add_column(
+            "interview_sessions",
+            sa.Column(
+                "round_id",
+                sa.Integer(),
+                sa.ForeignKey("assessment_rounds.id", ondelete="CASCADE"),
+                nullable=True,
+            ),
+        )
+
+    indexes = {index["name"] for index in inspector.get_indexes("interview_sessions")}
+    if "ix_interview_sessions_round_id" not in indexes:
+        op.create_index(
+            "ix_interview_sessions_round_id",
+            "interview_sessions",
+            ["round_id"],
+        )
 
 
 def downgrade() -> None:

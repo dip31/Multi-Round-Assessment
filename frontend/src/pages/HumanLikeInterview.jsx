@@ -10,6 +10,8 @@ import {
 import useBasicProctoring from '../hooks/useBasicProctoring';
 import TimerComponent from '../components/TimerComponent';
 import { Toast } from '../components/Toast';
+import { abandonActivePracticeRound } from '../services/sessionService';
+import { isMockDriveSession, getMockDriveId, getMockDriveCompletionUrl } from '../utils/mockDriveContext';
 
 const STATES = {
     LOADING: 'loading',
@@ -32,6 +34,10 @@ export default function HumanLikeInterview() {
     const [recordingSeconds, setRecordingSeconds] = useState(0);
     const [toast, setToast] = useState(null);
     const [summary, setSummary] = useState(null);
+    
+    // Mock Drive context tracking
+    const [mockDriveContext, setMockDriveContext] = useState(null);
+    const [isMockDrive, setIsMockDrive] = useState(false);
 
     const navigate = useNavigate();
     const proctoring = useBasicProctoring();
@@ -115,6 +121,13 @@ export default function HumanLikeInterview() {
     // ── Cleanup on unmount ─────────────────────────────────────────────
     useEffect(() => {
         return () => {
+            const mode = isMockDrive ? 'mock_drive' : 'practice';
+            console.log('[MOCK_DRIVE_DIAGNOSTIC] HumanLikeInterview cleanup effect executing', {
+                assessment_mode: mode,
+                interviewId,
+                will_call_abandonActivePracticeRound: mode === 'practice',
+            });
+            
             // Invalidate any in-flight audio requests on unmount
             audioRequestIdRef.current = Number.MAX_SAFE_INTEGER;
             
@@ -125,12 +138,18 @@ export default function HumanLikeInterview() {
                 currentAudioRef.current = null;
             }
             if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+            if (mediaRecorderRef.current?.state === 'recording') {
+                mediaRecorderRef.current.stop();
+            }
             if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
                 audioContextRef.current.close();
             }
             if (proctoring.stopCamera) proctoring.stopCamera();
+            void abandonActivePracticeRound().catch((error) => {
+                console.debug('Unable to release practice round during unmount:', error);
+            });
         };
-    }, []);
+    }, [isMockDrive, interviewId]);
 
     // ── Initial load: fetch first question via GET /next ───────────────
     useEffect(() => {
@@ -146,6 +165,37 @@ export default function HumanLikeInterview() {
             if (!isMounted) return;
 
             try {
+                // Check if this is a mock drive session by fetching session status
+                try {
+                    const sessionStatus = await api.get('/session/status');
+                    const isMockDriveCtx = isMockDriveSession(sessionStatus.data);
+                    setIsMockDrive(isMockDriveCtx);
+                    
+                    if (isMockDriveCtx) {
+                        const driveId = getMockDriveId(sessionStatus.data);
+                        setMockDriveContext({
+                            mock_drive_id: driveId,
+                            mode: 'mock_drive',
+                        });
+                        console.log('[MOCK_DRIVE_DIAGNOSTIC] HumanLikeInterview initialization', {
+                            assessment_mode: 'mock_drive',
+                            isMockDrive: true,
+                            mock_drive_id: driveId,
+                            interviewId,
+                            route: window.location.pathname,
+                        });
+                    } else {
+                        console.log('[PRACTICE_MODE_DIAGNOSTIC] HumanLikeInterview initialization', {
+                            assessment_mode: 'practice',
+                            isMockDrive: false,
+                            interviewId,
+                            route: window.location.pathname,
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Could not determine mock drive context:', e);
+                }
+                
                 setInterviewState(STATES.LISTENING_TO_AI);
 
                 // AI introduction
@@ -323,11 +373,54 @@ export default function HumanLikeInterview() {
         }
     };
 
-    const handleViewReport = () => {
-        navigate(`/interview/report/${interviewId}`);
+    const handleViewReport = async () => {
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] HumanLikeInterview handleViewReport called', {
+            assessment_mode: isMockDrive ? 'mock_drive' : 'practice',
+            isMockDrive,
+            mockDriveContext,
+            interviewId,
+            current_route: window.location.pathname,
+        });
+        
+        try {
+            await api.post(`/interview/session/${interviewId}/complete`);
+            
+            // Check if this is a mock drive session
+            if (isMockDrive && mockDriveContext?.mock_drive_id) {
+                // For mock drive, navigate to inter-round instead of report
+                const driveId = mockDriveContext.mock_drive_id;
+                const targetUrl = getMockDriveCompletionUrl(driveId);
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Navigating to Mock Drive completion', {
+                    driveId,
+                    targetUrl,
+                });
+                navigate(targetUrl);
+                return;
+            }
+            
+            // For practice mode, navigate to report
+            const destination = `/interview/report/${interviewId}`;
+            console.log('[PRACTICE_MODE_DIAGNOSTIC] Navigating to report', { destination });
+            navigate(destination);
+        } catch (error) {
+            console.error('Failed to finalize interview before loading report:', error);
+            setToast({
+                type: 'error',
+                message: error.response?.data?.detail || 'The interview report could not be finalized. Please try again.',
+            });
+        }
     };
 
     const handleFinishInterview = async () => {
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] HumanLikeInterview handleFinishInterview called', {
+            assessment_mode: isMockDrive ? 'mock_drive' : 'practice',
+            isMockDrive,
+            mockDriveContext,
+            interviewId,
+            turnNumber,
+            totalTurns,
+        });
+        
         const confirmed = window.confirm(
             `Are you sure you want to finish the interview early?\n\n` +
             `Progress: ${turnNumber} out of ${totalTurns} questions answered\n\n` +
@@ -358,8 +451,23 @@ export default function HumanLikeInterview() {
             const response = await api.post(`/interview/session/${interviewId}/complete`);
             console.log('Interview completed:', response.data);
 
-            // Navigate to report
-            navigate(`/interview/report/${interviewId}`);
+            // Check if this is a mock drive session
+            if (isMockDrive && mockDriveContext?.mock_drive_id) {
+                // For mock drive, navigate to inter-round instead of report
+                const driveId = mockDriveContext.mock_drive_id;
+                const targetUrl = getMockDriveCompletionUrl(driveId);
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Navigating to Mock Drive completion', {
+                    driveId,
+                    targetUrl,
+                });
+                navigate(targetUrl);
+                return;
+            }
+
+            // For practice mode, navigate to report
+            const destination = `/interview/report/${interviewId}`;
+            console.log('[PRACTICE_MODE_DIAGNOSTIC] Navigating to report', { destination });
+            navigate(destination);
         } catch (error) {
             console.error('Failed to finish interview:', error);
             setToast({

@@ -106,6 +106,71 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
+
+def _interview_type(value: Optional[str]) -> str:
+    """Normalize the round type used in question-pool cache keys."""
+    normalized = (value or "technical").strip().lower()
+    return normalized if normalized in {"technical", "hr", "communication"} else "technical"
+
+
+def _pool_cache_key(
+    *,
+    resume_fingerprint: str,
+    interview_type: str,
+    role: Optional[str] = None,
+) -> str:
+    """Build a stable, user-scoped question-pool cache key."""
+    payload = "|".join(
+        (resume_fingerprint, _interview_type(interview_type), (role or "").strip().lower())
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _cached_pool_for_user(
+    db: Session,
+    user_id: int,
+    cache_key: str,
+) -> Optional[ApprovedQuestionPool]:
+    """Return a previously generated pool owned by this user."""
+    return (
+        db.query(ApprovedQuestionPool)
+        .join(AssessmentSession, ApprovedQuestionPool.session_id == AssessmentSession.id)
+        .filter(
+            AssessmentSession.user_id == user_id,
+            ApprovedQuestionPool.generation_cache_key == cache_key,
+            ApprovedQuestionPool.admin_approved == True,
+        )
+        .order_by(ApprovedQuestionPool.id.desc())
+        .first()
+    )
+
+
+def _clone_cached_pool(
+    db: Session,
+    source: ApprovedQuestionPool,
+    session_id: int,
+) -> ApprovedQuestionPool:
+    """Attach cached generated questions to the current assessment session."""
+    if source.session_id == session_id:
+        return source
+
+    cached = ApprovedQuestionPool(
+        session_id=session_id,
+        extracted_skills=source.extracted_skills,
+        extracted_projects=source.extracted_projects,
+        question_pool=source.question_pool,
+        admin_approved=True,
+        approved_by=source.approved_by,
+        approved_at=source.approved_at,
+        detected_role=source.detected_role,
+        generation_cache_key=source.generation_cache_key,
+        interview_type=source.interview_type,
+    )
+    db.add(cached)
+    db.commit()
+    db.refresh(cached)
+    return cached
+
 router = APIRouter(
     prefix="/interview",
     tags=["Interview Round"],
@@ -195,12 +260,32 @@ async def upload_resume(
     content = None
     try:
         content = await file.read()
+        normalized_type = _interview_type(interview_type)
+        raw_fingerprint = hashlib.sha256(content).hexdigest()
+        cached = _cached_pool_for_user(
+            db,
+            current_user.id,
+            _pool_cache_key(
+                resume_fingerprint=raw_fingerprint,
+                interview_type=normalized_type,
+            ),
+        )
+        if cached:
+            pool_record = _clone_cached_pool(db, cached, session_id)
+            return ResumeUploadResponse(
+                status="pool_reused",
+                pool_id=pool_record.id,
+                question_count=len(pool_record.question_pool or []),
+                detected_role=pool_record.detected_role,
+                pending_approval=True,
+            )
+
         extracted = parse_resume(content)
         pool = groq_service.generate_question_pool(
             extracted["skills"],
             extracted["projects"],
             count=12,
-            interview_type=interview_type or "technical",
+            interview_type=normalized_type,
         )
 
         # Extract detected_role from generated pool
@@ -216,7 +301,12 @@ async def upload_resume(
             admin_approved=True,
             approved_by=None,
             approved_at=datetime.now(),
-            detected_role=detected_role
+            detected_role=detected_role,
+            generation_cache_key=_pool_cache_key(
+                resume_fingerprint=raw_fingerprint,
+                interview_type=normalized_type,
+            ),
+            interview_type=normalized_type,
         )
         db.add(pool_record)
         db.commit()
@@ -274,15 +364,41 @@ async def use_profile_resume(
 
     skills = resume.parsed_skills if isinstance(resume.parsed_skills, list) else []
     projects = resume.parsed_projects if isinstance(resume.parsed_projects, list) else []
+    normalized_type = _interview_type(interview_type)
+
+    detected_role = resume.cv_type or "Software Developer"
+    resume_fingerprint = hashlib.sha256(
+        json.dumps(
+            {"skills": skills, "projects": projects},
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        ).encode("utf-8")
+    ).hexdigest()
+    cache_key = _pool_cache_key(
+        resume_fingerprint=resume_fingerprint,
+        interview_type=normalized_type,
+        role=detected_role,
+    )
+
+    cached = _cached_pool_for_user(db, current_user.id, cache_key)
+    if cached:
+        pool_record = _clone_cached_pool(db, cached, session_id)
+        return ResumeUploadResponse(
+            status="pool_reused",
+            pool_id=pool_record.id,
+            question_count=len(pool_record.question_pool or []),
+            detected_role=pool_record.detected_role,
+            pending_approval=True,
+        )
 
     pool = groq_service.generate_question_pool(
         skills,
         projects,
         count=12,
-        interview_type=interview_type or "technical",
+        interview_type=normalized_type,
     )
 
-    detected_role = resume.cv_type or "Software Developer"
     if pool and len(pool) > 0 and pool[0].get("role"):
         detected_role = pool[0].get("role")
 
@@ -295,6 +411,12 @@ async def use_profile_resume(
         approved_by=None,
         approved_at=datetime.now(),
         detected_role=detected_role,
+        generation_cache_key=_pool_cache_key(
+            resume_fingerprint=resume_fingerprint,
+            interview_type=normalized_type,
+            role=resume.cv_type or "Software Developer",
+        ),
+        interview_type=normalized_type,
     )
     db.add(pool_record)
     db.commit()
@@ -1384,6 +1506,17 @@ async def get_report(
     if not interview:
         raise HTTPException(status_code=404, detail="Interview not found")
 
+    assessment = (
+        db.query(AssessmentSession)
+        .filter(
+            AssessmentSession.id == interview.session_id,
+            AssessmentSession.user_id == current_user.id,
+        )
+        .first()
+    )
+    if assessment is None:
+        raise HTTPException(status_code=403, detail="Not authorized to access this interview report")
+
     metadata = interview.personalization_metadata or {}
     voice_mode = metadata.get("voice_mode")
     hosted_mode = voice_mode == "retell_hosted"
@@ -1494,7 +1627,7 @@ async def get_report(
     # Add question-wise analysis to report response for both modes
     # This provides detailed per-question analysis for the new UI
     question_wise_analysis = None
-    if not hosted_mode:
+    if question_wise_analysis is None:
         try:
             # F-4 fix: Read persisted analysis instead of re-running it.
             # Analysis is triggered once at interview completion. Report views
@@ -1503,6 +1636,21 @@ async def get_report(
             existing_analyses = db.query(InterviewQuestionAnalysis).filter(
                 InterviewQuestionAnalysis.interview_id == interview_id
             ).order_by(InterviewQuestionAnalysis.question_number).all()
+
+            # Backfill reports created before expected-answer and round-focus
+            # fields were persisted. This is idempotent and only calls Groq
+            # when the stored analysis is incomplete.
+            if existing_analyses and any(
+                not (qa.evidence or {}).get("__expected_answer__")
+                for qa in existing_analyses
+            ):
+                analysis_service = get_interview_analysis_service()
+                analysis_service.analyze_interview(
+                    db, interview_id, persist=True, update_competency=False
+                )
+                existing_analyses = db.query(InterviewQuestionAnalysis).filter(
+                    InterviewQuestionAnalysis.interview_id == interview_id
+                ).order_by(InterviewQuestionAnalysis.question_number).all()
             
             if existing_analyses:
                 question_wise_analysis = {
@@ -1529,6 +1677,8 @@ async def get_report(
                             "max_score": qa.max_score,
                             "depth_level": qa.depth_level,
                             "confidence": qa.confidence,
+                            "interview_type": qa.interview_type,
+                            "expected_answer": (qa.evidence or {}).get("__expected_answer__"),
                         }
                         for qa in existing_analyses
                     ],
@@ -1564,6 +1714,8 @@ async def get_report(
                             "max_score": qa.max_score,
                             "depth_level": qa.depth_level,
                             "confidence": qa.confidence,
+                            "interview_type": getattr(qa, "interview_type", None),
+                            "expected_answer": getattr(qa, "expected_answer", ""),
                         }
                         for qa in analysis.question_analyses
                     ],
@@ -1591,7 +1743,10 @@ async def get_report(
         ),
         is_edi5_scored=not hosted_mode,
         voice_mode=voice_mode,
-        retell_transcript=metadata.get("retell_live_transcript"),
+        retell_transcript=(
+            metadata.get("retell_live_transcript")
+            or (metadata.get("retell_final_call") or {}).get("transcript")
+        ),
         retell_analysis=metadata.get("retell_analysis"),
         # New field for question-wise analysis
         question_wise_analysis=question_wise_analysis,

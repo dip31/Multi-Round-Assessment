@@ -64,5 +64,10 @@ class SessionResponse(BaseModel):
     total_score: float
     time_remaining_seconds: Optional[int] = 1800
     rounds: List[RoundResponse] = []
+    
+    # Mock Drive context - need to expose this for frontend mode detection
+    context_id: Optional[int] = None
+    mock_drive_id: Optional[int] = None
+    mode: Optional[str] = None  # 'mock_drive' or 'practice'
 
     model_config = {"from_attributes": True}

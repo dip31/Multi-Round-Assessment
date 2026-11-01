@@ -9,9 +9,10 @@ import hashlib
 import json
 import logging
 import re
+import time
 from typing import Dict, List, Optional
 
-from groq import Groq
+from groq import APIStatusError, Groq
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,18 @@ class GroqService:
             context = "No additional context available."
             retrieved_docs = []
 
+        question_quality_rules = f"""
+      QUESTION QUALITY AND GROUNDING RULES:
+      - Use the actual project names, project descriptions, technologies, and responsibilities present in the candidate profile whenever available.
+      - Prefer questions that ask the candidate to explain decisions, architecture, trade-offs, debugging, ownership, outcomes, and lessons learned from a named resume project.
+      - Do not invent projects, employers, responsibilities, technologies, metrics, or experience that are not present in the candidate profile.
+      - Do not ask the candidate to write code, implement a function, complete an algorithm, solve a coding exercise, or provide line-by-line syntax.
+      - Do not phrase questions as "write a function", "code this", "implement this", "solve this problem", or similar coding-test instructions.
+      - Ask conversational interview questions that can be answered verbally and evaluated from the candidate's explanation.
+      - If the resume has multiple projects, distribute questions across the named projects instead of repeatedly asking generic questions about the same topic.
+      - If a project is not available in the profile, ask a role-relevant conceptual or behavioral question rather than fabricating project details.
+"""
+
         # Step 3: Build grounded prompt based on interview type
         if norm_type == "technical":
             prompt = f"""
@@ -109,17 +122,17 @@ class GroqService:
       RETRIEVED KNOWLEDGE BASE:
       {context}
 
+      {question_quality_rules}
       INSTRUCTIONS:
       - Generate exactly {count} TECHNICAL interview questions.
       - Every question MUST be a technical question focusing on:
-        1. Programming languages and problem solving
-        2. Data Structures and Algorithms
-        3. CS fundamentals (OOPS, DBMS, Operating Systems, Computer Networks)
-        4. Technical architecture and implementation details of candidate's projects ({projects})
-        5. Deep-dive into technical skills ({skills})
+        1. The candidate's named projects and the technical decisions made in them
+        2. Architecture, data flow, APIs, storage, testing, deployment, debugging, and trade-offs in those projects
+        3. The candidate's claimed technical skills only when they are relevant to the resume projects
+        4. CS fundamentals when they directly help explain a project decision
       - ALL questions must have "phase": "TECHNICAL".
       - Distribute difficulty: 3 EASY, 5 MEDIUM, 4 HARD.
-      - Make questions personalized to candidate's projects and skills where possible.
+      - At least 8 of the questions must explicitly reference a named project or concrete project detail from the resume when enough project information is available.
 
       Return ONLY valid JSON, no markdown:
       {{
@@ -145,17 +158,18 @@ class GroqService:
       Projects: {projects}
       Target Role: {detected_role}
 
+      {question_quality_rules}
       INSTRUCTIONS:
       - Generate exactly {count} HR and BEHAVIORAL interview questions.
       - Focus on:
-        1. Professional introduction and career motivations
-        2. Key strengths, areas for growth, and continuous learning
-        3. Team collaboration, leadership, and conflict resolution
-        4. Handling failure, pressure, and unexpected setbacks
-        5. Situational workplace judgment (STAR method: Situation, Task, Action, Result)
-        6. Alignment with company values and long-term goals
+        1. Ownership, motivation, challenges, failures, teamwork, and impact in the candidate's named resume projects
+        2. Professional introduction and career motivations grounded in the candidate's actual background
+        3. Team collaboration, leadership, conflict resolution, and handling pressure using real project situations
+        4. Situational workplace judgment using the STAR method (Situation, Task, Action, Result)
+        5. Strengths, growth areas, learning, and role alignment based on evidence in the resume
       - ALL questions must have "phase": "HR".
       - Distribute difficulty: 3 EASY, 5 MEDIUM, 4 HARD.
+      - At least 6 of the questions must reference a named project, project challenge, or responsibility from the resume when enough project information is available.
       - Vary the questions so they feel human, authentic, and situational.
 
       Return ONLY valid JSON, no markdown:
@@ -182,17 +196,18 @@ class GroqService:
       Projects: {projects}
       Target Role: {detected_role}
 
+      {question_quality_rules}
       INSTRUCTIONS:
       - Generate exactly {count} COMMUNICATION-focused interview questions.
       - Focus on:
-        1. Structured professional self-introduction
-        2. Explaining a complex technical concept simply to a non-technical stakeholder
-        3. Pitching or narrating a key project with clarity and business context
-        4. Handling a workplace communication breakdown or persuasion scenario
-        5. Explaining their problem-solving thought process step-by-step
-        6. Delivering constructive feedback or presenting a structured opinion
+        1. Explaining a named resume project clearly to technical and non-technical audiences
+        2. Presenting the project's problem, approach, result, and personal contribution
+        3. Explaining a complex technology used in a named project without code
+        4. Handling communication breakdowns, persuasion, or stakeholder questions related to project work
+        5. Structuring a professional introduction and project narrative using actual resume evidence
       - ALL questions must have "phase": "COMMUNICATION".
       - Distribute difficulty: 3 EASY, 5 MEDIUM, 4 HARD.
+      - At least 6 of the questions must reference a named project or concrete project detail from the resume when enough project information is available.
 
       Return ONLY valid JSON, no markdown:
       {{
@@ -317,6 +332,104 @@ class GroqService:
 
         return fallback[:count]
 
+    # ── Blueprint question pools (pre-candidate generation) ───────────────
+
+    def _generate_pool_json(self, system: str, prompt: str, key: str, count: int) -> List[Dict]:
+        logger.info("Sending %s question-pool prompt to Groq model %s", key, GROQ_MODEL)
+        request = {
+            "model": GROQ_MODEL,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.3,
+            "max_tokens": 9000,
+            "timeout": 60.0,
+        }
+        last_received = 0
+        for attempt in range(2):
+            attempt_prompt = prompt
+            if attempt:
+                time.sleep(2)
+                attempt_prompt += (
+                    f"\nIMPORTANT: The previous response was incomplete. Return all "
+                    f"{count} items now; do not stop early."
+                )
+            request["messages"][-1]["content"] = attempt_prompt
+            try:
+                completion = self.client.chat.completions.create(
+                    **request, response_format={"type": "json_object"}
+                )
+            except APIStatusError as exc:
+                if getattr(exc, "status_code", None) not in {400, 422}:
+                    raise RuntimeError(f"{key} pool generation failed: {exc}") from exc
+                logger.warning("Groq JSON mode rejected for %s; retrying without JSON mode", key)
+                completion = self.client.chat.completions.create(**request)
+            raw = completion.choices[0].message.content or ""
+            payload = _safe_json(raw)
+            items = payload.get(key) if isinstance(payload, dict) else None
+            last_received = len(items) if isinstance(items, list) else 0
+            if isinstance(items, list) and len(items) >= count:
+                logger.info("Groq returned %d %s pool items", len(items), key)
+                return items
+        raise RuntimeError(
+            f"{key} pool generation returned {last_received} items; expected at least {count}"
+        )
+
+    @staticmethod
+    def _pool_schedule(spec: Dict) -> str:
+        positions = spec.get("positions") or []
+        if not positions:
+            return "\n".join(f"- {topic}" for topic in spec.get("topics") or [])
+        return "\n".join(
+            f"{index}. topic: {item.get('topic')}"
+            + (f" | difficulty: {item.get('difficulty')}" if item.get("difficulty") else "")
+            for index, item in enumerate(positions, 1)
+        )
+
+    def generate_aptitude_question_pool(self, spec: Dict) -> List[Dict]:
+        prompt = f"""Create exactly {spec['pool_size']} aptitude MCQs for {spec['company_name']} {spec['target_role']}.
+Use one question per schedule entry, in order, and use the exact topic and difficulty labels.
+Schedule:
+{self._pool_schedule(spec)}
+Return only JSON: {{"questions":[{{"question_text":"...","option_a":"...","option_b":"...","option_c":"...","option_d":"...","correct_option":"A","difficulty":"easy","topic":"...","explanation":"..."}}]}}"""
+        return self._generate_pool_json(
+            "You are an expert aptitude assessment author. Return valid JSON only.",
+            prompt,
+            "questions",
+            int(spec["pool_size"]),
+        )
+
+    def generate_coding_problem_pool(self, spec: Dict) -> List[Dict]:
+        prompt = f"""Create exactly {spec['pool_size']} coding problems for {spec['company_name']} {spec['target_role']}.
+Use one problem per schedule entry, in order, with exact topic and difficulty labels.
+Schedule:
+{self._pool_schedule(spec)}
+Every problem needs at least two test_cases with input_data, expected_output, and is_hidden.
+Return only JSON: {{"problems":[{{"title":"...","description":"...","difficulty":"easy","topic":"...","constraints":"...","input_format":"...","output_format":"...","test_cases":[{{"input_data":"...","expected_output":"...","is_hidden":false}},{{"input_data":"...","expected_output":"...","is_hidden":true}}]}}]}}"""
+        return self._generate_pool_json(
+            "You are an expert coding assessment author. Return valid JSON only.",
+            prompt,
+            "problems",
+            int(spec["pool_size"]),
+        )
+
+    def generate_interview_question_pool(self, spec: Dict) -> List[Dict]:
+        phase = str(spec.get("phase") or "TECHNICAL").upper()
+        prompt = f"""Create exactly {spec['pool_size']} {phase} interview questions for {spec['company_name']} {spec['target_role']}.
+Use one question per schedule entry, in order, with exact topic labels.
+Schedule:
+{self._pool_schedule(spec)}
+Questions must be conversational and verbally answerable, not coding-test instructions.
+Each question needs a non-empty expected_answer and evaluation_criteria.
+Return only JSON: {{"questions":[{{"question":"...","difficulty":"MEDIUM","topic":"...","phase":"{phase}","expected_answer":"...","evaluation_criteria":"..."}}]}}"""
+        return self._generate_pool_json(
+            f"You are an expert {phase.lower()} interviewer. Return valid JSON only.",
+            prompt,
+            "questions",
+            int(spec["pool_size"]),
+        )
+
     # ── Question Rephrasing (UNCHANGED) ──────────────────────────────────
 
     def rephrase_question(self, question: str, difficulty: str) -> str:
@@ -338,6 +451,68 @@ Make it sound like a human interviewer is asking it. Return only the rephrased q
         except Exception as e:
             logger.error(f"Groq rephrasing failed: {str(e)}, returning original question")
             return question
+
+    def generate_role_assessment_definition(self, context: Dict) -> Dict:
+        """Generate the structured role definition used by TPO assessments."""
+        rounds = context.get("rounds") or []
+        round_types = [item["round_type"] for item in rounds]
+        prompt = f"""
+You are an assessment architect. Create a structured role-specific assessment
+definition for the requested company and job role.
+
+Company: {context.get("company_name", "")}
+Role: {context.get("target_role", "")}
+Job description: {context.get("job_description") or "Not provided"}
+Requested rounds: {json.dumps(rounds)}
+
+Return ONLY valid JSON with this exact shape:
+{{
+  "role": "{context.get("target_role", "")}",
+  "role_understanding": {{
+    "summary": " concise role summary ",
+    "responsibilities": ["..."],
+    "core_skills": ["..."],
+    "tools_and_technologies": ["..."],
+    "competencies": ["..."]
+  }},
+  "rounds": {{
+    "<round_type>": {{
+      "topics": ["up to six topics"],
+      "topic_weights": {{"topic": 50.0, "another topic": 50.0}}
+    }}
+  }}
+}}
+
+Include exactly these round keys: {json.dumps(round_types)}.
+For every round, use the requested round's purpose and produce positive topic
+weights that sum to exactly 100. Do not include markdown or extra fields.
+"""
+        request = {
+            "model": GROQ_MODEL,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            "max_tokens": 3000,
+        }
+        try:
+            completion = self.client.chat.completions.create(
+                **request,
+                response_format={"type": "json_object"},
+            )
+        except APIStatusError as exc:
+            # Some Groq deployments accept the model but reject JSON mode.
+            # Retry that compatibility case without hiding auth, quota, or
+            # other upstream failures.
+            if getattr(exc, "status_code", None) not in {400, 422}:
+                raise
+            logger.warning(
+                "Groq JSON mode was rejected for role assessment; retrying with prompt-only JSON"
+            )
+            completion = self.client.chat.completions.create(**request)
+        content = completion.choices[0].message.content or ""
+        result = _safe_json(content)
+        if not result:
+            raise ValueError("Groq returned invalid JSON for the role assessment definition")
+        return result
 
     # ── Classifier (NEW — spec step 2) ───────────────────────────────────
 

@@ -83,6 +83,13 @@ def session_status(
             .first()
         )
         if latest is not None:
+            # Populate Mock Drive context if available
+            if latest.context:
+                latest.mock_drive_id = latest.context.mock_drive_id
+                latest.mode = 'mock_drive' if latest.context.mock_drive_id else 'practice'
+            else:
+                latest.mock_drive_id = None
+                latest.mode = 'practice'
             return latest
 
         return SessionResponse(
@@ -92,8 +99,19 @@ def session_status(
             total_score=0,
             time_remaining_seconds=1800,
             rounds=[],
+            context_id=None,
+            mock_drive_id=None,
+            mode='practice',
         )
 
+    # Populate Mock Drive context for active session
+    if session.context:
+        session.mock_drive_id = session.context.mock_drive_id
+        session.mode = 'mock_drive' if session.context.mock_drive_id else 'practice'
+    else:
+        session.mock_drive_id = None
+        session.mode = 'practice'
+    
     return session
 
 

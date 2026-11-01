@@ -1,196 +1,135 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StudentModeLayout from '../components/StudentModeLayout';
-import { getProfile } from '../services/profileService';
+import api from '../services/api';
+
+function formatRounds(drive) {
+    const rounds = drive.selected_rounds;
+    if (Array.isArray(rounds)) return rounds.filter(Boolean);
+    if (rounds && typeof rounds === 'object') {
+        return Object.entries(rounds)
+            .filter(([, enabled]) => enabled)
+            .map(([round]) => round);
+    }
+    return [];
+}
+
+function formatRoundName(round) {
+    return round.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export default function MockDriveOverview() {
     const navigate = useNavigate();
-    const [profileData, setProfileData] = useState(null);
+    const [drives, setDrives] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [startingId, setStartingId] = useState(null);
 
     useEffect(() => {
-        const loadProfile = async () => {
-            try {
-                const data = await getProfile();
-                setProfileData(data);
-            } catch (err) {
-                console.error('Failed to load profile:', err);
-            }
+        let cancelled = false;
+        api.get('/mock-drives/available')
+            .then((response) => {
+                if (!cancelled) setDrives(Array.isArray(response.data) ? response.data : []);
+            })
+            .catch((requestError) => {
+                if (!cancelled) {
+                    console.error('Failed to load available mock drives:', requestError);
+                    setError(
+                        requestError.response?.data?.detail ||
+                        'Unable to load published mock drives right now.'
+                    );
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
         };
-        loadProfile();
     }, []);
 
-    const studentProfile = profileData?.student_profile || {};
-    const cgpa = studentProfile.cgpa ?? 0.0;
-    const backlogs = studentProfile.backlogs_count ?? 0;
+    const startDrive = async (drive) => {
+        // Navigate to briefing instead of starting directly
+        navigate(`/mock-drive/${drive.id}/briefing`);
+    };
 
     return (
         <StudentModeLayout>
-            <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="mx-auto max-w-7xl px-6 py-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Mock Drive</h1>
-                    <p className="text-slate-600 text-sm">
-                        Company-specific mock hiring drives calibrated against real eligibility criteria and recruitment patterns
+                    <h1 className="mb-2 text-3xl font-black tracking-tight text-slate-900">
+                        Available Mock Drives
+                    </h1>
+                    <p className="text-sm text-slate-600">
+                        Published company-specific assessments you are eligible to attempt.
                     </p>
                 </div>
 
-                {/* Mock Drives Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {/* Drive 1: Tier-1 Tech */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                Tier-1 Product Tech
-                            </span>
-                            <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                                🚀
-                            </span>
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">Software Development Engineer</h3>
-                        <p className="text-xs text-slate-500 mb-4">
-                            DS & Algo, system design, and behavioral fit
-                        </p>
-
-                        {/* Eligibility */}
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mb-4 text-xs">
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Required CGPA:</span>
-                                <span className="font-bold text-slate-800">≥ 7.00 (Yours: {cgpa.toFixed(2)})</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Backlogs:</span>
-                                <span className="font-bold text-slate-800">0 (Yours: {backlogs})</span>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-slate-200">
-                                <span className="font-semibold text-slate-700">Status:</span>
-                                {cgpa >= 7.0 && backlogs === 0 ? (
-                                    <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                        Eligible ✓
-                                    </span>
-                                ) : (
-                                    <span className="text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                        Not Eligible
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={() => navigate('/instructions')}
-                            disabled={!(cgpa >= 7.0 && backlogs === 0)}
-                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all ${
-                                cgpa >= 7.0 && backlogs === 0
-                                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                                    : 'bg-slate-100 text-slate-600 border border-slate-200 cursor-not-allowed'
-                            }`}
-                        >
-                            {cgpa >= 7.0 && backlogs === 0 ? 'Apply Now →' : 'Not Eligible'}
-                        </button>
+                {error && (
+                    <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                        {error}
                     </div>
+                )}
 
-                    {/* Drive 2: Global IT Services */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                Global IT Services
-                            </span>
-                            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
-                                🌐
-                            </span>
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">Associate Software Engineer</h3>
-                        <p className="text-xs text-slate-500 mb-4">
-                            Aptitude, core CS, and communication skills
-                        </p>
-
-                        {/* Eligibility */}
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mb-4 text-xs">
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Required CGPA:</span>
-                                <span className="font-bold text-slate-800">≥ 6.00 (Yours: {cgpa.toFixed(2)})</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Backlogs:</span>
-                                <span className="font-bold text-slate-800">0 (Yours: {backlogs})</span>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-slate-200">
-                                <span className="font-semibold text-slate-700">Status:</span>
-                                {cgpa >= 6.0 && backlogs === 0 ? (
-                                    <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                        Eligible ✓
-                                    </span>
-                                ) : (
-                                    <span className="text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                        Not Eligible
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={() => navigate('/instructions')}
-                            disabled={!(cgpa >= 6.0 && backlogs === 0)}
-                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all ${
-                                cgpa >= 6.0 && backlogs === 0
-                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                    : 'bg-slate-100 text-slate-600 border border-slate-200 cursor-not-allowed'
-                            }`}
-                        >
-                            {cgpa >= 6.0 && backlogs === 0 ? 'Apply Now →' : 'Not Eligible'}
-                        </button>
+                {loading && (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-slate-600">
+                        Loading available mock drives…
                     </div>
+                )}
 
-                    {/* Drive 3: FinTech & Quant */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                FinTech & Quant
-                            </span>
-                            <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">
-                                📈
-                            </span>
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">Quantitative Analyst</h3>
-                        <p className="text-xs text-slate-500 mb-4">
-                            Probability, algorithms, and scenario analysis
-                        </p>
-
-                        {/* Eligibility */}
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 mb-4 text-xs">
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Required CGPA:</span>
-                                <span className="font-bold text-slate-800">≥ 7.50 (Yours: {cgpa.toFixed(2)})</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-slate-600">Backlogs:</span>
-                                <span className="font-bold text-slate-800">0 (Yours: {backlogs})</span>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-slate-200">
-                                <span className="font-semibold text-slate-700">Status:</span>
-                                {cgpa >= 7.5 && backlogs === 0 ? (
-                                    <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                        Eligible ✓
-                                    </span>
-                                ) : (
-                                    <span className="text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                        Not Eligible
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={() => navigate('/instructions')}
-                            disabled={!(cgpa >= 7.5 && backlogs === 0)}
-                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all ${
-                                cgpa >= 7.5 && backlogs === 0
-                                    ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                                    : 'bg-slate-100 text-slate-600 border border-slate-200 cursor-not-allowed'
-                            }`}
-                        >
-                            {cgpa >= 7.5 && backlogs === 0 ? 'Apply Now →' : 'Not Eligible'}
-                        </button>
+                {!loading && !drives.length && !error && (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-slate-600">
+                        No published mock drives are currently available for your profile.
                     </div>
-                </div>
+                )}
+
+                {!loading && drives.length > 0 && (
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {drives.map((drive) => {
+                            const rounds = formatRounds(drive);
+                            return (
+                                <article
+                                    key={drive.id}
+                                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                                >
+                                    <div className="mb-4 flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                                                Published Mock Drive
+                                            </p>
+                                            <h2 className="mt-2 text-xl font-bold text-slate-900">
+                                                {drive.company_name}
+                                            </h2>
+                                        </div>
+                                        <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
+                                            Eligible
+                                        </span>
+                                    </div>
+                                    <p className="mb-4 text-sm font-medium text-slate-700">
+                                        {drive.target_role}
+                                    </p>
+                                    {drive.description && (
+                                        <p className="mb-4 text-sm text-slate-600">{drive.description}</p>
+                                    )}
+                                    <div className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                                        <div>Minimum CGPA: <strong>{drive.minimum_cgpa}</strong></div>
+                                        <div className="mt-1">
+                                            Rounds: <strong>{rounds.length ? rounds.map(formatRoundName).join(', ') : 'Configured assessment'}</strong>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => startDrive(drive)}
+                                        disabled={startingId === drive.id}
+                                        className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                        {startingId === drive.id ? 'Starting…' : 'Start Mock Drive'}
+                                    </button>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </StudentModeLayout>
     );

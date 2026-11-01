@@ -51,6 +51,16 @@ class CodingProblem(Base):
     constraints: Optional[str] = Column(Text, nullable=True)
     created_by: Optional[int] = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at: datetime = Column(DateTime, server_default=func.now())
+    # Blueprint-generated coding rows use the same provenance columns as
+    # generated aptitude rows. They are nullable for legacy problems.
+    source: Optional[str] = Column(String(30), nullable=True)
+    source_batch: Optional[str] = Column(String(64), nullable=True)
+    company_name: Optional[str] = Column(String(200), nullable=True)
+    target_role: Optional[str] = Column(String(150), nullable=True)
+    blueprint_id: Optional[int] = Column(
+        Integer, ForeignKey("company_blueprints.id", ondelete="SET NULL"), nullable=True
+    )
+    blueprint_version: Optional[int] = Column(Integer, nullable=True)
 
     # ── Relationships ─────────────────────────────────────────────────
     test_cases = relationship(

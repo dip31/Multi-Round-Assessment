@@ -41,6 +41,7 @@ class AnswerAnalysis:
     depth_level: str  # Surface, Basic, Good, Strong, Expert
     confidence: float  # 0-1
     reasoning: str
+    expected_answer: str = ""
 
 
 class AnswerAnalyzer:
@@ -184,6 +185,7 @@ Also identify any factually incorrect statements NOT in expected concepts.
 
 Return ONLY valid JSON with this exact structure:
 {{
+    "expected_answer": "A concise model answer describing what an excellent candidate should say",
     "concept_evaluations": [
         {{"concept": "concept_name", "status": "demonstrated|missing|incorrect|partial", "evidence": "quote or paraphrase from answer"}},
         ...
@@ -262,6 +264,10 @@ Guidelines:
             depth_level=parsed.get("depth_level", "Basic"),
             confidence=max(0.0, min(1.0, float(parsed.get("confidence", 0.8)))),
             reasoning=parsed.get("reasoning", ""),
+            expected_answer=(
+                str(parsed.get("expected_answer", "")).strip()
+                or "A complete answer should address: " + ", ".join(expected_concepts)
+            ),
         )
     
     def _empty_analysis(self, expected_concepts: List[str]) -> AnswerAnalysis:
@@ -281,6 +287,7 @@ Guidelines:
             depth_level="Surface",
             confidence=0.9,
             reasoning="No answer provided",
+            expected_answer="",
         )
     
     def _fallback_analysis(
@@ -323,6 +330,7 @@ Guidelines:
             depth_level=depth,
             confidence=conf,
             reasoning="Fallback heuristic analysis (LLM unavailable)",
+            expected_answer="A complete answer should address: " + ", ".join(expected_concepts),
         )
 
 

@@ -263,6 +263,24 @@ const QuestionAnalysisCard = ({ question, index }) => {
                     <div className="space-y-4 pt-4">
                         {}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {question.expected_answer && (
+                                <div className="bg-white rounded-lg border border-indigo-200 p-4 md:col-span-2">
+                                    <h5 className="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-2">
+                                        Expected excellent answer
+                                    </h5>
+                                    <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                                        {question.expected_answer}
+                                    </p>
+                                </div>
+                            )}
+                            <div className="bg-white rounded-lg border border-slate-200 p-4 md:col-span-2">
+                                <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                    Candidate&apos;s transcript answer
+                                </h5>
+                                <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                                    {question.candidate_answer || 'No answer recorded'}
+                                </p>
+                            </div>
                             <div className="bg-white rounded-lg border border-green-200 p-4">
                                 <h5 className="text-xs font-bold text-green-700 uppercase tracking-wider mb-2 flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>

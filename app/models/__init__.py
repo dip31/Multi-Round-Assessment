@@ -2,7 +2,7 @@
 from .user import User
 from .assessment import AssessmentSession
 from .assessment_context import AssessmentContext, AssessmentPolicy
-from .aptitude import AptitudeQuestion, AptitudeAttempt, RLSession
+from .aptitude import AptitudeQuestion, AptitudeAttempt, AptitudeRoundQuestion, RLSession
 from .proctoring import ProctoringEvent
 from .advanced_proctoring import AdvancedProctoringEvent
 from .interview import (
@@ -18,6 +18,16 @@ from .interview import (
 )
 from .admin_question_feedback import AdminQuestionFeedback
 from .profile import StudentProfile, FacultyProfile, TPOProfile, UserResume
+from .mock_drive import MockDrive
+from .company_data import CompanyBlueprint, CompanyHistoricalData, CompanyPattern
+from .question_pool_generation import GeneratedQuestionPool
+from .competency import CompetencyEvidenceMapping
+from .faculty_practice_assessment import (
+    FacultyPracticeAssessment,
+    FacultyPracticeAssessmentRound,
+    FacultyPracticeAssignment,
+    FacultyPracticeRoundAttempt,
+)
 
 __all__ = [
     "User",
@@ -30,6 +40,7 @@ __all__ = [
     "AssessmentPolicy",
     "AptitudeQuestion",
     "AptitudeAttempt",
+    "AptitudeRoundQuestion",
     "RLSession",
     "ProctoringEvent",
     "AdvancedProctoringEvent",
@@ -43,4 +54,14 @@ __all__ = [
     "InterviewMessageSpeaker",
     "InterviewMessageType",
     "AdminQuestionFeedback",
+    "MockDrive",
+    "CompanyHistoricalData",
+    "CompanyPattern",
+    "CompanyBlueprint",
+    "GeneratedQuestionPool",
+    "CompetencyEvidenceMapping",
+    "FacultyPracticeAssessment",
+    "FacultyPracticeAssessmentRound",
+    "FacultyPracticeAssignment",
+    "FacultyPracticeRoundAttempt",
 ]

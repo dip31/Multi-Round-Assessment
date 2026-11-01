@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getProblems, startRound, runCode, submitCode, finishRound } from '../services/codingService';
-import { getSessionStatus } from '../services/sessionService';
+import { getSessionStatus, abandonPracticeRound } from '../services/sessionService';
 import useAdvancedProctoring from '../hooks/useAdvancedProctoring';
 import { useTimer } from '../hooks/useTimer';
 import CodingHeader from '../components/coding/CodingHeader';
@@ -9,7 +9,9 @@ import ProblemPanel from '../components/coding/ProblemPanel';
 import EditorPanel from '../components/coding/EditorPanel';
 import ResizablePanel from '../components/coding/ResizablePanel';
 import ProctoringWarning from '../components/ProctoringWarning';
+import { stopProctoringSession } from '../services/proctoringService';
 import { STARTER_TEMPLATES, DEFAULT_STARTER } from '../constants/starterTemplates';
+import { isMockDriveSession, getMockDriveId, getMockDriveCompletionUrl } from '../utils/mockDriveContext';
 
 export default function CodingRoundV2() {
   const navigate = useNavigate();
@@ -34,6 +36,17 @@ export default function CodingRoundV2() {
   const [isFinishing, setIsFinishing] = useState(false);
   const [finishError, setFinishError] = useState('');
   const finishAttemptedRef = useRef(false);
+  
+  // Mock Drive context tracking - MUST be declared before use in useEffect
+  const [mockDriveContext, setMockDriveContext] = useState(null);
+  const [isMockDrive, setIsMockDrive] = useState(false);
+  
+  // Add ref to track assessment mode for cleanup
+  const assessmentModeRef = useRef(null);
+
+  useEffect(() => {
+    assessmentModeRef.current = isMockDrive ? 'mock_drive' : 'practice';
+  }, [isMockDrive]);
 
   const storedSessionId = location.state?.sessionId 
     || parseInt(localStorage.getItem('coding_round_id') || '0', 10) 
@@ -41,6 +54,7 @@ export default function CodingRoundV2() {
   // sessionId is resolved separately so we only pass a real id to proctoring.
   const [sessionId, setSessionId] = useState(null); // Don't use stale localStorage value
   const [roundId, setRoundId] = useState(null);
+  const roundIdRef = useRef(null);
 
   const { startMonitoring, stopMonitoring, isMonitoring, videoRef } = useAdvancedProctoring(sessionId, (violation) => {
     if (violation.terminate) {
@@ -77,20 +91,61 @@ export default function CodingRoundV2() {
     setFinishError('');
     stopMonitoring?.();
 
+    // Enhanced diagnostic logging
+    console.log('[MOCK_DRIVE_DIAGNOSTIC] CodingRoundV2 handleFinish called', {
+      assessment_mode: isMockDrive ? 'mock_drive' : 'practice',
+      isMockDrive,
+      mockDriveContext,
+      sessionId,
+      roundId,
+      current_route: window.location.pathname,
+      has_mock_drive_id: Boolean(mockDriveContext?.mock_drive_id),
+    });
+
     try {
       await finishRound();
+      
+      // Check if this is a mock drive session - CRITICAL CONDITION
+      const hasMockDriveId = mockDriveContext?.mock_drive_id;
+      
+      console.log('[MOCK_DRIVE_DIAGNOSTIC] After finishRound, checking navigation', {
+        isMockDrive,
+        hasMockDriveId,
+        mockDriveContext,
+        will_navigate_to: hasMockDriveId ? 'inter-round' : 'results',
+      });
+      
+      if (isMockDrive && hasMockDriveId) {
+        // For mock drive, navigate to inter-round instead of results
+        const driveId = mockDriveContext.mock_drive_id;
+        const targetUrl = getMockDriveCompletionUrl(driveId);
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] ✅ Navigating to Mock Drive inter-round', {
+          driveId,
+          targetUrl,
+        });
+        navigate(targetUrl);
+        return;  // EARLY RETURN - prevent results navigation
+      }
+      
+      // Only reach here if NOT Mock Drive
+      console.log('[PRACTICE_MODE_DIAGNOSTIC] This is Practice Mode, navigating to results');
+      
+      // For practice mode, navigate to results
       if (sessionId && roundId) {
-        navigate(`/result/${sessionId}/${roundId}`);
+        const destination = `/result/${sessionId}/${roundId}`;
+        console.log('[PRACTICE_MODE_DIAGNOSTIC] Navigating to results', { destination });
+        navigate(destination);
       } else {
+        console.log('[PRACTICE_MODE_DIAGNOSTIC] Navigating to fallback coding/result');
         navigate('/coding/result');
       }
     } catch (e) {
-      console.error('Finish round failed:', e);
+      console.error('[MOCK_DRIVE_DIAGNOSTIC] Finish round failed:', e);
       setFinishError(e.response?.data?.detail || 'Unable to save the coding round result. Please retry.');
       finishAttemptedRef.current = false;
       setIsFinishing(false);
     }
-  }, [navigate, roundId, sessionId, stopMonitoring]);
+  }, [navigate, roundId, sessionId, stopMonitoring, isMockDrive, mockDriveContext]);
 
   useEffect(() => {
     if (testTerminated) {
@@ -119,9 +174,50 @@ export default function CodingRoundV2() {
   // This prevents the stale-localStorage-id mismatch warning where proctoring
   // fires with an old id before getSessionStatus() resolves the current one.
   useEffect(() => {
+    roundIdRef.current = roundId;
+  }, [roundId]);
+
+  useEffect(() => {
     if (!sessionId) return;
+    
+    const mode = assessmentModeRef.current || (isMockDrive ? 'mock_drive' : 'practice');
+    console.log('[MOCK_DRIVE_DIAGNOSTIC] CodingRoundV2 monitoring setup', {
+      assessment_mode: mode,
+      sessionId,
+      roundId,
+    });
+    
     startMonitoring?.();
-    return () => stopMonitoring?.();
+    return () => {
+      const cleanupMode = assessmentModeRef.current;
+      const roundIdForCleanup = roundIdRef.current;
+      
+      console.log('[MOCK_DRIVE_DIAGNOSTIC] CodingRoundV2 cleanup effect executing', {
+        assessment_mode: cleanupMode,
+        sessionId,
+        roundId: roundIdForCleanup,
+        will_call_abandonPracticeRound: cleanupMode === 'practice' && !!roundIdForCleanup,
+      });
+      
+      // Always stop proctoring monitoring
+      stopMonitoring?.();
+      
+      // Always stop proctoring session
+      void stopProctoringSession(sessionId).catch((error) => {
+        console.debug('Unable to finalize proctoring session during unmount:', error);
+      });
+      
+      // ONLY call abandonPracticeRound during Practice Mode
+      // Never call it during Mock Drive
+      if (cleanupMode === 'practice' && roundIdForCleanup) {
+        console.log('[PRACTICE_MODE_DIAGNOSTIC] Calling abandonPracticeRound for coding round:', roundIdForCleanup);
+        void abandonPracticeRound(roundIdForCleanup, 'coding').catch((error) => {
+          console.debug('Unable to release practice round during unmount:', error);
+        });
+      } else if (cleanupMode === 'mock_drive') {
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] Skipping abandonPracticeRound (Mock Drive mode)');
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
@@ -189,6 +285,31 @@ export default function CodingRoundV2() {
           setSessionId(data.id);
           localStorage.setItem('coding_round_id', data.id.toString());
         }
+        
+        // Check if this is a mock drive session
+        const isMockDriveCtx = isMockDriveSession(data);
+        setIsMockDrive(isMockDriveCtx);
+        
+        if (isMockDriveCtx) {
+          const driveId = getMockDriveId(data);
+          setMockDriveContext({
+            mock_drive_id: driveId,
+            mode: 'mock_drive',
+          });
+          console.log('[MOCK_DRIVE_DIAGNOSTIC] CodingRoundV2 session status loaded', {
+            assessment_mode: 'mock_drive',
+            isMockDrive: true,
+            mock_drive_id: driveId,
+            sessionId: data?.id,
+          });
+        } else {
+          console.log('[PRACTICE_MODE_DIAGNOSTIC] CodingRoundV2 session status loaded', {
+            assessment_mode: 'practice',
+            isMockDrive: false,
+            sessionId: data?.id,
+          });
+        }
+        
         if (data?.rounds && data.rounds.length > 0) {
             const codingRounds = data.rounds.filter(r => r.round_type === 'coding');
             if (codingRounds.length > 0) {
