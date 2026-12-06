@@ -393,6 +393,14 @@ export default function App() {
             </RoleRoute>
           }
         />
+        <Route
+          path="/portfolio/assessment"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <Portfolio />
+            </RoleRoute>
+          }
+        />
         
         {/* Public Portfolio - accessible without authentication for recruiters */}
         <Route

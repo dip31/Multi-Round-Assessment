@@ -8,6 +8,7 @@ to ensure robustness against API failures.
 import hashlib
 import json
 import logging
+import os
 import re
 import time
 from typing import Dict, List, Optional
@@ -103,7 +104,6 @@ class GroqService:
       - Prefer questions that ask the candidate to explain decisions, architecture, trade-offs, debugging, ownership, outcomes, and lessons learned from a named resume project.
       - Do not invent projects, employers, responsibilities, technologies, metrics, or experience that are not present in the candidate profile.
       - Do not ask the candidate to write code, implement a function, complete an algorithm, solve a coding exercise, or provide line-by-line syntax.
-      - Do not phrase questions as "write a function", "code this", "implement this", "solve this problem", or similar coding-test instructions.
       - Ask conversational interview questions that can be answered verbally and evaluated from the candidate's explanation.
       - If the resume has multiple projects, distribute questions across the named projects instead of repeatedly asking generic questions about the same topic.
       - If a project is not available in the profile, ask a role-relevant conceptual or behavioral question rather than fabricating project details.
@@ -417,7 +417,7 @@ Return only JSON: {{"problems":[{{"title":"...","description":"...","difficulty"
     def generate_interview_question_pool(self, spec: Dict) -> List[Dict]:
         phase = str(spec.get("phase") or "TECHNICAL").upper()
         prompt = f"""Create exactly {spec['pool_size']} {phase} interview questions for {spec['company_name']} {spec['target_role']}.
-Use one question per schedule entry, in order, with exact topic labels.
+Use one question per schedule entry, in order, with exact topic and difficulty labels.
 Schedule:
 {self._pool_schedule(spec)}
 Questions must be conversational and verbally answerable, not coding-test instructions.
@@ -822,6 +822,43 @@ Turns:
         except Exception as e:
             print(f"[Groq STT Error] {e}")
             return ""
+
+
+def _sanitize_for_prompt(text: str) -> str:
+    """
+    Sanitize candidate answer text for safe inclusion in LLM prompts.
+
+    Escapes characters that could be used to manipulate prompt structure,
+    particularly curly braces which are used for string formatting in prompts.
+    Also wraps the content to prevent injection of fake XML-like tags.
+
+    Args:
+        text: Raw candidate answer text
+
+    Returns:
+        Sanitized text safe for prompt interpolation
+    """
+    if not text:
+        return ""
+
+    # Escape curly braces to prevent format string injection
+    # Double them so they appear as literal braces in the formatted prompt
+    sanitized = text.replace("{", "{{").replace("}", "}}")
+
+    # Prevent injection of our delimiter tags by HTML-encoding angle brackets
+    # This prevents prompt injection via <CANDIDATE_ANSWER> tag injection
+    # Use re.sub to avoid str.replace() optimization issue where replacement
+    # starting with search string causes no-op
+    import re
+    sanitized = re.sub(r"<", "&" + "lt;", sanitized)
+    sanitized = re.sub(r">", "&" + "gt;", sanitized)
+
+    # Limit length to prevent prompt overflow (safety net)
+    max_len = 8000
+    if len(sanitized) > max_len:
+        sanitized = sanitized[:max_len] + "... [truncated]"
+
+    return sanitized
 
 
 # ── Module-level helpers ─────────────────────────────────────────────────

@@ -94,3 +94,8 @@ export const getPublicPortfolio = async (shareToken) => {
     const response = await api.get(`/portfolio/public/${shareToken}`);
     return response.data;
 };
+
+export const getAvailableMockDrives = async () => {
+    const response = await api.get('/mock-drives/available');
+    return response.data;
+};

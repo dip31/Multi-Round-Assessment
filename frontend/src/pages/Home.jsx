@@ -62,20 +62,20 @@ export default function Home() {
 
     return (
         <StudentModeLayout>
-            <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
                 {/* Welcome Header */}
-                <div className="bg-white border border-slate-200 rounded-3xl p-8 mb-8 shadow-sm">
+                <div className="edi-card mb-8 rounded-3xl p-6 sm:p-8">
                     <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
                         {getGreeting()}, <span className="text-indigo-600">{displayName}</span>
                     </h1>
                     <p className="text-slate-600 text-sm">
-                        Welcome to AIPlacement — your comprehensive placement preparation platform
+                        Welcome to EDI-5 — your comprehensive placement preparation platform
                     </p>
                 </div>
 
                 {/* Quick Stats */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                    <div className="edi-card rounded-2xl p-5">
                         <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Overall Score</span>
                             <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
@@ -89,7 +89,7 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                    <div className="edi-card rounded-2xl p-5">
                         <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Percentile</span>
                             <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center font-bold text-sm">
@@ -107,7 +107,7 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                    <div className="edi-card rounded-2xl p-5">
                         <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">CGPA</span>
                             <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
@@ -121,7 +121,7 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                    <div className="edi-card rounded-2xl p-5">
                         <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Portfolio</span>
                             <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">
@@ -142,7 +142,7 @@ export default function Home() {
                     {/* Practice Card */}
                     <div 
                         onClick={() => navigate('/practice')}
-                        className="bg-white border-2 border-indigo-200 hover:border-indigo-400 rounded-2xl p-6 shadow-sm transition-all cursor-pointer group"
+                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-indigo-200 p-6 transition-all group hover:border-indigo-400"
                     >
                         <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-4 group-hover:scale-110 transition-transform">
                             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -162,7 +162,7 @@ export default function Home() {
                     {/* Portfolio Card */}
                     <div 
                         onClick={() => navigate('/portfolio')}
-                        className="bg-white border-2 border-emerald-200 hover:border-emerald-400 rounded-2xl p-6 shadow-sm transition-all cursor-pointer group"
+                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-emerald-200 p-6 transition-all group hover:border-emerald-400"
                     >
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mb-4 group-hover:scale-110 transition-transform">
                             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -182,7 +182,7 @@ export default function Home() {
                     {/* Mock Drive Card */}
                     <div 
                         onClick={() => navigate('/mock-drive')}
-                        className="bg-white border-2 border-violet-200 hover:border-violet-400 rounded-2xl p-6 shadow-sm transition-all cursor-pointer group"
+                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-violet-200 p-6 transition-all group hover:border-violet-400"
                     >
                         <div className="w-12 h-12 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 mb-4 group-hover:scale-110 transition-transform">
                             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -70,7 +70,7 @@ export default function Register() {
                             AI
                         </div>
                         <span className="text-xl font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                            AIPlacement
+                            EDI-5
                         </span>
                     </Link>
                     <Link

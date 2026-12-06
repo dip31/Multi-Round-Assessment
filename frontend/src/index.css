@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 @import "tailwindcss";
 
@@ -64,6 +64,17 @@
   --color-on-primary-fixed-variant: #3730A3;
   --color-surface-tint: #4F46E5;
 
+  /* EDI-5 shared geometry and elevation tokens */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.05);
+  --shadow-card-hover: 0 4px 6px rgb(15 23 42 / 0.05), 0 16px 32px rgb(15 23 42 / 0.08);
+  --shadow-focus: 0 0 0 3px rgb(79 70 229 / 0.18);
+  --motion-fast: 140ms;
+  --motion-standard: 220ms;
+  --motion-slow: 320ms;
+
   --color-secondary: #0284C7;
   --color-secondary-dim: #0369A1;
   --color-secondary-container: #E0F2FE;
@@ -125,13 +136,44 @@
     background-color: #E0E7FF;
     color: #312E81;
   }
+
+  :focus-visible {
+    outline: 0;
+    box-shadow: var(--shadow-focus);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: ease-out;
+  }
 }
 
 @layer utilities {
   .glass-panel {
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(16px);
+    background: rgb(255 255 255 / 0.96);
     border: 1px solid #E2E8F0;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Existing dashboard pages use these shared shell classes. Keep them
+     intentionally opaque so the redesign stays light and readable. */
+  .glass-wash {
+    background: var(--color-background);
+  }
+
+  .glass-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .glass-card:hover {
+    border-color: #cbd5e1;
   }
   .hero-gradient {
     background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
@@ -139,5 +181,28 @@
   }
   .material-symbols-outlined {
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+
+  .edi-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .edi-card-interactive:hover {
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }

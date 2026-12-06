@@ -15,6 +15,7 @@ import {
     deleteResearch,
     getSharingStatus,
     updateSharingStatus,
+    getAvailableMockDrives,
 } from '../../services/portfolioService';
 import { viewResumeFile } from '../../services/resumeService';
 import {
@@ -36,6 +37,9 @@ export default function PortfolioView({ compact = false }) {
     const [activeTab, setActiveTab] = useState('overview');
     const [sharingStatus, setSharingStatus] = useState({ is_public: false, share_token: null, public_url: null });
     const [sharingLoading, setSharingLoading] = useState(false);
+    const [mockDrives, setMockDrives] = useState([]);
+    const [mockDrivesLoading, setMockDrivesLoading] = useState(false);
+    const [startingDriveId, setStartingDriveId] = useState(null);
 
     // Map URL paths to tabs
     const pathToTab = {
@@ -48,6 +52,7 @@ export default function PortfolioView({ compact = false }) {
         '/portfolio/research': 'research',
         '/portfolio/skills': 'highlights',
         '/portfolio/verification': 'journey',
+        '/portfolio/assessment': 'take-assessment',
     };
 
     // Sync activeTab with URL on mount and navigation
@@ -90,16 +95,37 @@ export default function PortfolioView({ compact = false }) {
         }
     }, []);
 
+    const fetchMockDrives = useCallback(async () => {
+        setMockDrivesLoading(true);
+        try {
+            const data = await getAvailableMockDrives();
+            setMockDrives(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error('Failed to load mock drives:', err);
+            setMockDrives([]);
+        } finally {
+            setMockDrivesLoading(false);
+        }
+    }, []);
+
+    const handleStartDrive = (drive) => {
+        setStartingDriveId(drive.id);
+        navigate(`/mock-drive/${drive.id}/briefing`);
+        setTimeout(() => setStartingDriveId(null), 2000);
+    };
+
     useEffect(() => {
         fetchPortfolioData();
         fetchSharingStatus();
-    }, [fetchPortfolioData, fetchSharingStatus]);
+        fetchMockDrives();
+    }, [fetchPortfolioData, fetchSharingStatus, fetchMockDrives]);
 
     // Navigation handler that updates both tab and URL
     const handleTabChange = (tabId) => {
         setActiveTab(tabId);
         const tabToPath = {
             'overview': '/portfolio',
+            'take-assessment': '/portfolio/assessment',
             'projects': '/portfolio/projects',
             'certifications': '/portfolio/certifications',
             'experience': '/portfolio/experience',
@@ -502,6 +528,7 @@ export default function PortfolioView({ compact = false }) {
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 scrollbar-none text-xs">
                 {[
                     { id: 'overview', label: 'Overview & Skills' },
+                    { id: 'take-assessment', label: 'Take Assessment' },
                     { id: 'projects', label: `Projects (${projects.length})` },
                     { id: 'certifications', label: `Certifications (${certifications.length})` },
                     { id: 'experience', label: `Experience (${experience.length})` },
@@ -673,6 +700,153 @@ export default function PortfolioView({ compact = false }) {
                         ) : (
                             <p className="text-xs text-slate-500 italic py-4">No skills found in this category.</p>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* ── TAKE ASSESSMENT TAB ── */}
+            {activeTab === 'take-assessment' && (
+                <div className="space-y-6">
+                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+                        <div className="mb-6">
+                            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-1">
+                                Available Mock Drives
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                                Complete company-specific assessments to generate verified evidence for your portfolio.
+                                All rounds (Aptitude, Coding, Technical Interview, HR Interview) run in sequence.
+                            </p>
+                        </div>
+
+                        {mockDrivesLoading && (
+                            <div className="space-y-4">
+                                {[1, 2, 3].map((i) => (
+                                    <div key={i} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6">
+                                        <div className="h-6 bg-slate-200 rounded w-1/4 mb-4"></div>
+                                        <div className="h-4 bg-slate-100 rounded w-1/2 mb-2"></div>
+                                        <div className="h-4 bg-slate-100 rounded w-3/4 mb-4"></div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="h-2 bg-slate-200 rounded w-1/3"></div>
+                                            <div className="h-2 bg-slate-200 rounded w-1/3"></div>
+                                            <div className="h-2 bg-slate-200 rounded w-1/3"></div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {!mockDrivesLoading && mockDrives.length === 0 && (
+                            <div className="p-8 rounded-3xl bg-white border border-dashed border-slate-300 text-center">
+                                <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4 text-2xl">
+                                    🎯
+                                </div>
+                                <h4 className="text-sm font-bold text-slate-900 mb-2">No Mock Drives Available</h4>
+                                <p className="text-xs text-slate-500 mb-4 max-w-md mx-auto">
+                                    There are no published mock drives currently available for your profile. 
+                                    Check back later or contact your TPO for upcoming drives.
+                                </p>
+                                <button
+                                    onClick={fetchMockDrives}
+                                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+                                >
+                                    Refresh
+                                </button>
+                            </div>
+                        )}
+
+                        {!mockDrivesLoading && mockDrives.length > 0 && (
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                {mockDrives.map((drive) => {
+                                    const rounds = Array.isArray(drive.selected_rounds)
+                                        ? drive.selected_rounds.filter(Boolean)
+                                        : drive.selected_rounds
+                                        ? Object.entries(drive.selected_rounds)
+                                            .filter(([, enabled]) => enabled)
+                                            .map(([round]) => round)
+                                        : [];
+
+                                    const formatRoundName = (round) =>
+                                        round.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+                                    return (
+                                        <article
+                                            key={drive.id}
+                                            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
+                                        >
+                                            <div className="mb-4 flex items-start justify-between gap-3">
+                                                <div>
+                                                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                                                        Published Mock Drive
+                                                    </p>
+                                                    <h4 className="mt-2 text-lg font-bold text-slate-900 line-clamp-1">
+                                                        {drive.company_name}
+                                                    </h4>
+                                                </div>
+                                                <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700 shrink-0">
+                                                    Eligible
+                                                </span>
+                                            </div>
+                                            <p className="mb-3 text-sm font-medium text-slate-700 line-clamp-1">
+                                                {drive.target_role}
+                                            </p>
+                                            {drive.description && (
+                                                <p className="mb-4 text-xs text-slate-600 line-clamp-2">{drive.description}</p>
+                                            )}
+                                            <div className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                                                <div>Minimum CGPA: <strong>{drive.minimum_cgpa}</strong></div>
+                                                <div className="mt-1">
+                                                    Rounds: <strong>{rounds.length ? rounds.map(formatRoundName).join(', ') : 'Configured assessment'}</strong>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleStartDrive(drive)}
+                                                disabled={startingDriveId === drive.id}
+                                                className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                                {startingDriveId === drive.id ? 'Starting…' : 'Start Mock Drive'}
+                                            </button>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* How it works section */}
+                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">
+                            How Mock Drives Build Your Portfolio
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+                                <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-xl mb-3">📝</div>
+                                <h4 className="text-xs font-bold text-indigo-700 mb-1">1. Aptitude Round</h4>
+                                <p className="text-[11px] text-indigo-600">MCQ questions testing quantitative, logical, and verbal ability</p>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-violet-50 border border-violet-100">
+                                <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center text-xl mb-3">💻</div>
+                                <h4 className="text-xs font-bold text-violet-700 mb-1">2. Coding Round</h4>
+                                <p className="text-[11px] text-violet-600">Algorithmic problems with live test case validation</p>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-100">
+                                <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center text-xl mb-3">🎤</div>
+                                <h4 className="text-xs font-bold text-sky-700 mb-1">3. Technical Interview</h4>
+                                <p className="text-[11px] text-sky-600">AI-conducted interview with voice responses and real-time scoring</p>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-xl mb-3">🤝</div>
+                                <h4 className="text-xs font-bold text-emerald-700 mb-1">4. HR Interview</h4>
+                                <p className="text-[11px] text-emerald-600">Behavioral assessment with communication skills evaluation</p>
+                            </div>
+                        </div>
+                        <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <p className="text-xs text-slate-600">
+                                <strong className="text-slate-900">Results auto-populate your portfolio:</strong> 
+                                Assessment scores → Evidence-backed skills • Round completion → Badges • 
+                                Performance highlights → Assessment Highlights tab • Session timeline → Learning Journey
+                            </p>
+                        </div>
                     </div>
                 </div>
             )}

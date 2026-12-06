@@ -160,7 +160,7 @@ export default function LandingPage() {
             <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-sm">
               AI
             </div>
-            <span className="text-xl font-black tracking-tight text-slate-900">AIPlacement</span>
+            <span className="text-xl font-black tracking-tight text-slate-900">EDI-5</span>
           </div>
 
           <div className="hidden md:block w-[24rem]">
@@ -559,7 +559,7 @@ export default function LandingPage() {
             <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
               AI
             </div>
-            <span className="font-bold text-slate-900">AIPlacement Assessment Platform</span>
+            <span className="font-bold text-slate-900">EDI-5 Assessment Platform</span>
           </div>
           <div className="flex items-center gap-6">
             <a href="#features" className="hover:text-indigo-600 transition-colors">Features</a>
@@ -568,7 +568,7 @@ export default function LandingPage() {
             <Link to="/login" className="hover:text-indigo-600 transition-colors">Sign In</Link>
           </div>
           <div>
-            © 2026 AIPlacement Assessment. All rights reserved.
+            © 2026 EDI-5 Assessment. All rights reserved.
           </div>
         </div>
       </footer>

@@ -1,5 +1,6 @@
 from typing import Dict, Any, List, Optional
 from datetime import datetime
+import random
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -10,6 +11,11 @@ from app.modules.coding.utils.code_evaluator import evaluate_submission
 from app.services import session_service
 from app.config.settings import settings
 from app.models.assessment import AssessmentRound, AssessmentSession
+from app.services.assessment_blueprint_service import (
+    configured_question_count,
+    difficulty_weights,
+    topic_weights,
+)
 
 
 CODING_ROUND_PROBLEMS_COUNT = 3
@@ -198,3 +204,117 @@ def finalize_coding_round(db: Session, round_id: int) -> float:
             # blocks the user from starting other round types (409 conflict).
 
     return round_score
+
+
+def _select_blueprint_coding_problems(
+    db: Session,
+    round_config: Optional[Dict[str, Any]],
+    problem_ids: Optional[List[int]] = None,
+) -> List[CodingProblem]:
+    """
+    Select coding problems from the seeded pool matching the blueprint configuration.
+    
+    Similar to _select_blueprint_aptitude_questions but for coding problems.
+    
+    Args:
+        db: Database session
+        round_config: Blueprint round configuration with question_count, difficulty_distribution, topics
+        problem_ids: Optional list of problem IDs to restrict selection to (seeded pool)
+    
+    Returns:
+        List of selected CodingProblem objects matching the blueprint
+    
+    Raises:
+        ValueError: If blueprint cannot be satisfied by available problems
+    """
+    question_count = configured_question_count(round_config)
+    if question_count is None:
+        raise ValueError("The approved coding blueprint has no valid question_count.")
+
+    # Get difficulty and topic weights from blueprint
+    difficulty_dist = difficulty_weights(round_config)
+    topic_dist = topic_weights(round_config)
+
+    # Build weighted schedules for difficulty and topics
+    difficulty_schedule = weighted_schedule(difficulty_dist, question_count) if difficulty_dist else []
+    topic_schedule = weighted_schedule(topic_dist, question_count) if topic_dist else []
+
+    selected: List[CodingProblem] = []
+    selected_ids: set[int] = set()
+
+    # Build candidates query
+    candidates_query = db.query(CodingProblem).filter(
+        CodingProblem.difficulty.isnot(None),
+    )
+    
+    if problem_ids is not None:
+        candidates_query = candidates_query.filter(CodingProblem.id.in_(problem_ids))
+
+    candidates = candidates_query.all()
+
+    # Normalize candidate tags for matching
+    candidate_data = []
+    for c in candidates:
+        tags_list = c.tags_list or []
+        candidate_data.append({
+            'problem': c,
+            'difficulty': (c.difficulty or '').lower(),
+            'topics': [t.lower() for t in tags_list],
+        })
+
+    for index in range(question_count):
+        target_difficulty = difficulty_schedule[index] if index < len(difficulty_schedule) else None
+        target_topic = topic_schedule[index] if index < len(topic_schedule) else None
+
+        eligible = []
+        for cd in candidate_data:
+            if cd['problem'].id in selected_ids:
+                continue
+            
+            # Check difficulty match
+            if target_difficulty and cd['difficulty'] != target_difficulty.lower():
+                continue
+            
+            # Check topic match (at least one tag matches target topic)
+            if target_topic and target_topic.lower() not in cd['topics']:
+                continue
+            
+            eligible.append(cd['problem'])
+
+        if not eligible:
+            raise ValueError(
+                f"Configured coding blueprint cannot be satisfied by the seeded problem bank: "
+                f"unable to assign problem at position {index + 1} "
+                f"(topic={target_topic!r}, difficulty={target_difficulty!r})."
+            )
+
+        selected_problem = random.choice(eligible)
+        selected.append(selected_problem)
+        selected_ids.add(selected_problem.id)
+
+    if len(selected) != question_count or len(selected_ids) != question_count:
+        raise ValueError(
+            f"Configured coding blueprint requires {question_count} unique problems; "
+            f"selected {len(selected_ids)}."
+        )
+
+    return selected
+
+
+def weighted_schedule(weights: Dict[str, float], count: int) -> List[str]:
+    """Build a deterministic weighted-fair sequence from positive weights."""
+    entries = [(key, float(weight)) for key, weight in weights.items() if weight > 0]
+    if not entries or count <= 0:
+        return []
+
+    total_weight = sum(weight for _, weight in entries)
+    assigned = {key: 0 for key, _ in entries}
+    sequence = []
+    for position in range(1, count + 1):
+        key, _ = max(
+            entries,
+            key=lambda entry: position * entry[1] / total_weight - assigned[entry[0]],
+        )
+        assigned[key] += 1
+        sequence.append(key)
+    return sequence

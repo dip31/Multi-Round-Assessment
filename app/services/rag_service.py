@@ -225,22 +225,22 @@ class RAGOrchestrator:
             # Use Groq to extract structured information
             extraction_prompt = """
             Analyze this resume and extract the following information in JSON format:
-            {
+            {{
                 "skills": ["skill1", "skill2", ...],
                 "projects": [
-                    {"name": "project name", "description": "brief description", "technologies": ["tech1", "tech2"]},
+                    {{"name": "project name", "description": "brief description", "technologies": ["tech1", "tech2"]}},
                     ...
                 ],
                 "experience": [
-                    {"position": "title", "company": "name", "duration": "period", "description": "summary"},
+                    {{"position": "title", "company": "name", "duration": "period", "description": "summary"}},
                     ...
                 ],
                 "education": [
-                    {"degree": "type", "institution": "name", "field": "field of study"},
+                    {{"degree": "type", "institution": "name", "field": "field of study"}},
                     ...
                 ],
                 "summary": "brief professional summary"
-            }
+            }}
             
             Resume Content:
             {resume_text}
@@ -407,7 +407,7 @@ class RAGOrchestrator:
             results_text = [doc for doc, score in results]
             
             logger.info(f"Semantic search returned {len(results)} chunks for query: {query[:50]}")
-            return results
+            return results_text
             
         except Exception as e:
             logger.error(f"Semantic search failed: {str(e)}")

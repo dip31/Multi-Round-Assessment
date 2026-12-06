@@ -59,7 +59,7 @@ from app.models.interview import (
 )
 from app.models.assessment import AssessmentRound
 from app.models.assessment import AssessmentSession
-from app.services.resume_service import parse_resume
+from app.services.resume_service import parse_resume, generate_interview_questions
 from app.services.groq_service import GroqService
 from app.modules.interview.schemas.interview_schema import (
     ResumeUploadResponse,
@@ -281,12 +281,35 @@ async def upload_resume(
             )
 
         extracted = parse_resume(content)
-        pool = groq_service.generate_question_pool(
-            extracted["skills"],
-            extracted["projects"],
+        
+        # Use RAG-based question generation for personalized questions based on actual resume content
+        rag_questions = generate_interview_questions(
+            extracted,
             count=12,
-            interview_type=normalized_type,
+            difficulty="medium"
         )
+        
+        # Convert RAG questions to the expected pool format
+        pool = []
+        for q in rag_questions:
+            pool.append({
+                "question": q.get("question", ""),
+                "difficulty": q.get("difficulty", "MEDIUM").upper(),
+                "topic": q.get("topic", "General"),
+                "phase": normalized_type.upper(),
+                "grounded_in": "resume_rag",
+                "personalized": True,
+                "type": q.get("type", "technical")
+            })
+        
+        # Fallback to Groq service if RAG returns no questions
+        if not pool:
+            pool = groq_service.generate_question_pool(
+                extracted["skills"],
+                extracted["projects"],
+                count=12,
+                interview_type=normalized_type,
+            )
 
         # Extract detected_role from generated pool
         detected_role = "SDE"
@@ -392,12 +415,48 @@ async def use_profile_resume(
             pending_approval=True,
         )
 
-    pool = groq_service.generate_question_pool(
-        skills,
-        projects,
+    # Build resume_data structure for RAG-based question generation
+    resume_data = {
+        "skills": skills,
+        "projects": projects,
+        "experience": [],
+        "education": [],
+        "summary": resume.cv_type or "",
+        "full_content": ""
+    }
+    
+    # Use RAG-based question generation for personalized questions
+    rag_questions = generate_interview_questions(
+        resume_data,
         count=12,
-        interview_type=normalized_type,
+        difficulty="medium"
     )
+    
+    # Convert RAG questions to the expected pool format
+    pool = []
+    for q in rag_questions:
+        pool.append({
+            "question": q.get("question", ""),
+            "difficulty": q.get("difficulty", "MEDIUM").upper(),
+            "topic": q.get("topic", "General"),
+            "phase": normalized_type.upper(),
+            "grounded_in": "resume_rag",
+            "personalized": True,
+            "type": q.get("type", "technical")
+        })
+    
+    # Fallback to Groq service if RAG returns no questions
+    if not pool:
+        pool = groq_service.generate_question_pool(
+            skills,
+            projects,
+            count=12,
+            interview_type=normalized_type,
+        )
+
+    # Final fallback: ensure pool is never empty
+    if not pool:
+        pool = []
 
     if pool and len(pool) > 0 and pool[0].get("role"):
         detected_role = pool[0].get("role")

@@ -471,7 +471,7 @@ export default function InterviewRoom() {
                 {/* Logo */}
                 <div className="flex items-center gap-3">
                     <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-sm">AI</span>
+                        <span className="text-white font-bold text-xs">E5</span>
                     </div>
                     <span className="font-semibold text-sm">Interview</span>
                 </div>

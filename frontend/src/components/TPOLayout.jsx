@@ -100,7 +100,7 @@ export default function TPOLayout({ children }) {
                             AI
                         </div>
                         <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100 transition-opacity duration-300">
-                            AIPlacement
+                            EDI-5
                         </span>
                     </div>
                     <nav className="flex-1 px-3 py-4 overflow-y-auto overflow-x-hidden" aria-label="Primary">
@@ -156,7 +156,7 @@ export default function TPOLayout({ children }) {
                                 <div className="w-8 h-8 shrink-0 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md">
                                     AI
                                 </div>
-                                <span className="text-lg font-bold tracking-tight text-slate-900">AIPlacement</span>
+                                <span className="text-lg font-bold tracking-tight text-slate-900">EDI-5</span>
                             </div>
                             <button
                                 ref={drawerCloseRef}

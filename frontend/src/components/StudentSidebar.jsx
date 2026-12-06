@@ -63,10 +63,10 @@ export default function StudentSidebar() {
             <div className="px-5 py-5 border-b border-slate-200">
                 <Link to="/dashboard" className="flex items-center gap-2.5 group">
                     <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md group-hover:bg-indigo-700 transition-colors shrink-0">
-                        AI
+                        E5
                     </div>
                     <span className="text-base font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                        AIPlacement
+                        EDI-5
                     </span>
                 </Link>
             </div>

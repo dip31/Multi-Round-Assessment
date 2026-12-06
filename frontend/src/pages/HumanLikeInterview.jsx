@@ -483,7 +483,7 @@ export default function HumanLikeInterview() {
             <div className="h-16 bg-black/30 backdrop-blur-sm border-b border-white/10 flex items-center justify-between px-8">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
-                        <span className="text-white font-bold">AI</span>
+                        <span className="text-white font-bold text-xs">E5</span>
                     </div>
                     <div>
                         <div className="font-semibold">AI Interview</div>

@@ -76,8 +76,8 @@ function FullPageState({ title, message, action }) {
 function FacultySidebar({ active, onSelect, mobile = false }) {
   return <>
     {!mobile && <div className="flex h-[72px] items-center gap-3 border-b border-slate-200 px-3">
-      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-sm font-bold text-white shadow-sm">AI</span>
-      <span className="w-0 overflow-hidden whitespace-nowrap text-xl font-bold tracking-tight text-slate-900 opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">AI Placement</span>
+      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">E5</span>
+      <span className="w-0 overflow-hidden whitespace-nowrap text-xl font-bold tracking-tight text-slate-900 opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">EDI-5</span>
     </div>}
     <nav aria-label="Faculty dashboard sections" className={mobile ? 'flex gap-2 overflow-x-auto pb-1' : 'space-y-1 px-2 py-5'}>
       {NAV_ITEMS.map(({ id, label, icon }) => <button key={id} type="button" aria-label={label} title={mobile ? undefined : label} aria-current={active === id ? 'page' : undefined} onClick={() => onSelect(id)} className={`flex shrink-0 items-center gap-3 rounded-xl text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${mobile ? 'px-3 py-2.5' : 'h-14 w-full px-3'} ${active === id ? 'bg-sky-100 text-sky-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}>{createElement(icon, { 'aria-hidden': true, className: 'h-5 w-5 shrink-0 text-sky-600' })}<span className={mobile ? '' : 'w-0 overflow-hidden opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100'}>{label}</span></button>)}
