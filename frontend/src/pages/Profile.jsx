@@ -8,7 +8,7 @@ import { viewResumeFile } from '../services/resumeService';
 
 export default function Profile() {
     const [profileData, setProfileData] = useState(null);
-    const [stats, setStats] = useState(null);
+    const [, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [toast, setToast] = useState(null);
@@ -103,7 +103,7 @@ export default function Profile() {
                 setPhoneNumber(tp.contact_phone || '');
                 setBio(tp.bio || '');
             }
-        } catch (err) {
+        } catch {
             setToast({ type: 'error', message: 'Failed to load profile details' });
         } finally {
             setLoading(false);
@@ -150,7 +150,9 @@ export default function Profile() {
                         parsed.name = fullName;
                         localStorage.setItem('user', JSON.stringify(parsed));
                         localStorage.setItem('user_name', fullName);
-                    } catch (err) {}
+                    } catch {
+                        // Ignore malformed local profile metadata and keep the saved profile response.
+                    }
                 }
             }
 
@@ -164,7 +166,7 @@ export default function Profile() {
             }));
 
             setToast({ type: 'success', message: 'Student profile updated successfully!' });
-        } catch (err) {
+        } catch {
             setToast({ type: 'error', message: 'Failed to update student profile.' });
         } finally {
             setSaving(false);
@@ -183,7 +185,7 @@ export default function Profile() {
                 bio,
             });
             setToast({ type: 'success', message: 'Faculty profile updated successfully!' });
-        } catch (err) {
+        } catch {
             setToast({ type: 'error', message: 'Failed to update faculty profile.' });
         } finally {
             setSaving(false);
@@ -201,7 +203,7 @@ export default function Profile() {
                 bio,
             });
             setToast({ type: 'success', message: 'TPO profile updated successfully!' });
-        } catch (err) {
+        } catch {
             setToast({ type: 'error', message: 'Failed to update TPO profile.' });
         } finally {
             setSaving(false);

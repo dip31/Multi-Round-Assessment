@@ -19,7 +19,7 @@ export default function RoleRoute({ children, allowedRoles = [] }) {
                 const user = JSON.parse(storedUser);
                 role = user.role;
             }
-        } catch (e) {
+    } catch {
             // fallback
         }
     }

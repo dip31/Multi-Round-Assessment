@@ -5,7 +5,13 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
 import PracticeOverview from './pages/PracticeOverview';
+import PracticeAssigned from './pages/PracticeAssigned';
 import MockDriveOverview from './pages/MockDriveOverview';
+import MockDriveAvailable from './pages/MockDriveAvailable';
+import MockDriveApplications from './pages/MockDriveApplications';
+import MockDriveAssessments from './pages/MockDriveAssessments';
+import MockDriveInterviews from './pages/MockDriveInterviews';
+import MockDriveResults from './pages/MockDriveResults';
 import MockDriveBriefing from './pages/MockDriveBriefing';
 import MockDriveOrchestrator from './pages/MockDriveOrchestrator';
 import MockDriveInterRound from './pages/MockDriveInterRound';
@@ -123,6 +129,14 @@ export default function App() {
           }
         />
         <Route
+          path="/practice/assigned"
+          element={
+            <RoleRoute allowedRoles={['student']}>
+              <PracticeAssigned />
+            </RoleRoute>
+          }
+        />
+        <Route
           path="/practice/mcq"
           element={
             <RoleRoute allowedRoles={['student']}>
@@ -224,7 +238,7 @@ export default function App() {
           path="/mock-drive/available"
           element={
             <RoleRoute allowedRoles={['student']}>
-              <MockDriveOverview />
+              <MockDriveAvailable />
             </RoleRoute>
           }
         />
@@ -232,7 +246,7 @@ export default function App() {
           path="/mock-drive/applications"
           element={
             <RoleRoute allowedRoles={['student']}>
-              <MockDriveOverview />
+              <MockDriveApplications />
             </RoleRoute>
           }
         />
@@ -240,7 +254,7 @@ export default function App() {
           path="/mock-drive/assessments"
           element={
             <RoleRoute allowedRoles={['student']}>
-              <MockDriveOverview />
+              <MockDriveAssessments />
             </RoleRoute>
           }
         />
@@ -248,7 +262,7 @@ export default function App() {
           path="/mock-drive/interviews"
           element={
             <RoleRoute allowedRoles={['student']}>
-              <MockDriveOverview />
+              <MockDriveInterviews />
             </RoleRoute>
           }
         />
@@ -256,7 +270,7 @@ export default function App() {
           path="/mock-drive/results"
           element={
             <RoleRoute allowedRoles={['student']}>
-              <MockDriveOverview />
+              <MockDriveResults />
             </RoleRoute>
           }
         />

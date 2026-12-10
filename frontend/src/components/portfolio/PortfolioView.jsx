@@ -27,7 +27,20 @@ import {
     AddResearchModal,
 } from './PortfolioModals';
 
-export default function PortfolioView({ compact = false }) {
+const PATH_TO_TAB = {
+    '/portfolio': 'overview',
+    '/portfolio/profile': 'overview',
+    '/portfolio/resume': 'resumes',
+    '/portfolio/projects': 'projects',
+    '/portfolio/certifications': 'certifications',
+    '/portfolio/experience': 'experience',
+    '/portfolio/research': 'research',
+    '/portfolio/skills': 'highlights',
+    '/portfolio/verification': 'journey',
+    '/portfolio/assessment': 'take-assessment',
+};
+
+export default function PortfolioView() {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -42,22 +55,9 @@ export default function PortfolioView({ compact = false }) {
     const [startingDriveId, setStartingDriveId] = useState(null);
 
     // Map URL paths to tabs
-    const pathToTab = {
-        '/portfolio': 'overview',
-        '/portfolio/profile': 'overview',
-        '/portfolio/resume': 'resumes',
-        '/portfolio/projects': 'projects',
-        '/portfolio/certifications': 'certifications',
-        '/portfolio/experience': 'experience',
-        '/portfolio/research': 'research',
-        '/portfolio/skills': 'highlights',
-        '/portfolio/verification': 'journey',
-        '/portfolio/assessment': 'take-assessment',
-    };
-
     // Sync activeTab with URL on mount and navigation
     useEffect(() => {
-        const tab = pathToTab[location.pathname] || 'overview';
+        const tab = PATH_TO_TAB[location.pathname] || 'overview';
         setActiveTab(tab);
     }, [location.pathname]);
 
@@ -165,35 +165,50 @@ export default function PortfolioView({ compact = false }) {
 
     if (loading) {
         return (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-xs animate-pulse space-y-6">
-                <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-slate-200"></div>
-                    <div className="space-y-2 flex-1">
-                        <div className="h-5 bg-slate-200 rounded w-1/3"></div>
-                        <div className="h-3 bg-slate-100 rounded w-1/4"></div>
+            <div className="space-y-6">
+                {/* Loading Hero */}
+                <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-xl animate-pulse">
+                    <div className="flex items-center gap-6">
+                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-200 to-slate-300"></div>
+                        <div className="space-y-3 flex-1">
+                            <div className="h-6 bg-slate-200 rounded-lg w-1/3"></div>
+                            <div className="h-4 bg-slate-100 rounded w-1/2"></div>
+                            <div className="h-3 bg-slate-100 rounded w-1/4"></div>
+                        </div>
                     </div>
                 </div>
+                
+                {/* Loading Stats */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="h-20 bg-slate-100 rounded-2xl"></div>
+                        <div key={i} className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-lg animate-pulse">
+                            <div className="h-8 bg-slate-200 rounded w-1/2 mb-3"></div>
+                            <div className="h-3 bg-slate-100 rounded w-3/4"></div>
+                        </div>
                     ))}
                 </div>
-                <div className="h-40 bg-slate-50 rounded-2xl"></div>
+                
+                {/* Loading Content */}
+                <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-xl animate-pulse">
+                    <div className="h-48 bg-slate-50 rounded-2xl"></div>
+                </div>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="bg-white border border-rose-200 rounded-3xl p-8 text-center shadow-xs">
-                <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
-                    [!]
+            <div className="bg-white border-2 border-red-200 rounded-3xl p-10 text-center shadow-2xl">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex items-center justify-center mx-auto mb-5 shadow-lg">
+                    <svg className="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">Unable to Load Portfolio</h3>
-                <p className="text-xs text-slate-500 mb-4 max-w-md mx-auto">{error}</p>
+                <h3 className="text-2xl font-black text-slate-900 mb-3">Unable to Load Portfolio</h3>
+                <p className="text-sm text-slate-600 mb-8 max-w-md mx-auto leading-relaxed">{error}</p>
                 <button
                     onClick={fetchPortfolioData}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
+                    className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-sm font-bold rounded-xl shadow-lg hover:shadow-xl transition-all"
                 >
                     Retry Loading
                 </button>
@@ -211,14 +226,12 @@ export default function PortfolioView({ compact = false }) {
         experience = [],
         achievements = [],
         research = [],
-        patents = [],
         resumes = [],
         assessment_highlights = [],
         badges = [],
         learning_journey = [],
         external_profiles = {},
         completeness = { score: 0, completed_sections: [], missing_sections: [] },
-        improvement_suggestions = [],
     } = portfolio || {};
 
     const initials = (profile.name || 'Student')
@@ -304,40 +317,43 @@ export default function PortfolioView({ compact = false }) {
     return (
         <div className="space-y-6 font-['Inter'] antialiased">
             {/* ── 1. PORTFOLIO HEADER CARD ── */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-indigo-50/60 to-transparent rounded-bl-full pointer-events-none -z-0"></div>
+            <div className="bg-white border-2 border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-indigo-100/40 via-violet-50/30 to-transparent rounded-bl-full pointer-events-none"></div>
 
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="flex items-start gap-4 sm:gap-6">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-2xl sm:text-3xl shadow-md shrink-0">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-2xl sm:text-3xl shadow-lg shadow-indigo-500/30 shrink-0">
                             {initials}
                         </div>
                         <div>
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
+                                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                                     {profile.name}
                                 </h1>
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md shadow-emerald-500/30">
                                     Placement Candidate
                                 </span>
                             </div>
-                            <p className="text-xs sm:text-sm font-semibold text-indigo-600 mb-1">
+                            <p className="text-sm sm:text-base font-bold text-indigo-700 mb-1.5">
                                 {profile.target_role || 'Software Engineer'} • {profile.department}
                             </p>
-                            <p className="text-xs text-slate-500 font-medium">
+                            <p className="text-xs sm:text-sm text-slate-600 font-medium">
                                 Class of {profile.graduation_year || 2026} • {profile.institution}
                             </p>
 
                             {/* External Links Bar */}
-                            <div className="flex flex-wrap items-center gap-2 mt-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-2 mt-4 text-xs">
                                 {external_profiles.github && (
                                     <a
                                         href={external_profiles.github}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-all hover:shadow-md border border-slate-200"
                                     >
-                                        <span>[GitHub]</span> GitHub ↗
+                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                                        </svg>
+                                        GitHub ↗
                                     </a>
                                 )}
                                 {external_profiles.linkedin && (
@@ -345,9 +361,12 @@ export default function PortfolioView({ compact = false }) {
                                         href={external_profiles.linkedin}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium transition-colors border border-sky-100"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold transition-all hover:shadow-md border border-sky-200"
                                     >
-                                        <span>[LinkedIn]</span> LinkedIn ↗
+                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                                        </svg>
+                                        LinkedIn ↗
                                     </a>
                                 )}
                                 {external_profiles.leetcode && (
@@ -452,50 +471,50 @@ export default function PortfolioView({ compact = false }) {
                 </div>
 
                 {/* Scorecard Metric Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-6 border-t border-slate-100">
-                    <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t-2 border-slate-200">
+                    <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                             College CGPA
                         </span>
-                        <div className="flex items-baseline gap-1">
-                            <span className="text-xl font-black text-slate-900">
+                        <div className="flex items-baseline gap-1.5">
+                            <span className="text-3xl font-black text-slate-900">
                                 {profile.cgpa !== undefined && profile.cgpa !== null
                                     ? Number(profile.cgpa).toFixed(2)
                                     : '0.00'}
                             </span>
-                            <span className="text-[10px] text-slate-500">/ 10.0</span>
+                            <span className="text-xs text-slate-500 font-semibold">/ 10.0</span>
                         </div>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                             Active Backlogs
                         </span>
-                        <div className="flex items-baseline gap-1">
+                        <div className="flex items-baseline gap-1.5">
                             <span
-                                className={`text-xl font-black ${
+                                className={`text-3xl font-black ${
                                     (profile.backlogs_count || 0) === 0 ? 'text-emerald-600' : 'text-amber-600'
                                 }`}
                             >
                                 {profile.backlogs_count || 0}
                             </span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className={`text-xs font-bold ${(profile.backlogs_count || 0) === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
                                 {(profile.backlogs_count || 0) === 0 ? 'Cleared' : 'Active'}
                             </span>
                         </div>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                             Secondary (10th)
                         </span>
-                        <span className="text-xl font-black text-slate-900">
+                        <span className="text-3xl font-black text-slate-900">
                             {profile.tenth_marks ? `${profile.tenth_marks}%` : '—'}
                         </span>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                             Hr. Secondary (12th)
                         </span>
-                        <span className="text-xl font-black text-slate-900">
+                        <span className="text-3xl font-black text-slate-900">
                             {profile.twelfth_marks ? `${profile.twelfth_marks}%` : '—'}
                         </span>
                     </div>
@@ -503,29 +522,33 @@ export default function PortfolioView({ compact = false }) {
             </div>
 
             {/* ── 2. CORE EVIDENCE DISTINCTION EXPLAINER ── */}
-            <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2 text-indigo-900 font-bold">
-                    <span>[Shield]</span>
-                    <span>EDI5 Evidence-Aware Verification Architecture:</span>
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 border-2 border-indigo-200 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs shadow-lg">
+                <div className="flex items-center gap-2.5 text-indigo-900 font-bold">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <span className="text-sm">NIPUNIQ Evidence-Aware Verification:</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-slate-600">
-                    <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <strong className="text-slate-800">Student Claim:</strong> Self-declared information
+                <div className="flex flex-wrap items-center gap-4 text-slate-700">
+                    <span className="inline-flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <strong className="text-slate-900 font-bold">Student Claim:</strong> Self-declared
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                        <strong className="text-slate-800">Assessment Evidence:</strong> Backed by completed tests
+                    <span className="inline-flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        <strong className="text-slate-900 font-bold">Assessment:</strong> Test-backed
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <strong className="text-slate-800">Verified Evidence:</strong> Validated credentials
+                    <span className="inline-flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <strong className="text-slate-900 font-bold">Verified:</strong> Validated
                     </span>
                 </div>
             </div>
 
             {/* ── 4. TABS NAVIGATION ── */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 scrollbar-none text-xs">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b-2 border-slate-200 scrollbar-none text-xs">
                 {[
                     { id: 'overview', label: 'Overview & Skills' },
                     { id: 'take-assessment', label: 'Take Assessment' },
@@ -540,10 +563,10 @@ export default function PortfolioView({ compact = false }) {
                     <button
                         key={t.id}
                         onClick={() => handleTabChange(t.id)}
-                        className={`px-4 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer ${
+                        className={`px-5 py-3 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 shadow-sm ${
                             activeTab === t.id
-                                ? 'bg-indigo-600 text-white shadow-xs'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                                ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/30'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
                         }`}
                     >
                         {t.label}
@@ -555,36 +578,42 @@ export default function PortfolioView({ compact = false }) {
             {activeTab === 'overview' && (
                 <div className="space-y-6">
                     {/* About Me Section */}
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
-                        <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                Professional Summary / About Me
+                    <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-xl">
+                        <div className="flex items-center justify-between mb-5">
+                            <h3 className="text-base font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-sm">
+                                    📝
+                                </span>
+                                Professional Summary
                             </h3>
                             <button
                                 onClick={() => setShowEditProfile(true)}
-                                className="text-xs text-indigo-600 font-semibold hover:underline"
+                                className="px-4 py-2 text-xs text-white font-bold bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 rounded-lg shadow-md transition-all"
                             >
                                 ✎ Edit
                             </button>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50/70 p-4 rounded-2xl border border-slate-200/60">
-                            {about || 'No professional summary provided yet. Click edit to add your career focus.'}
+                        <p className="text-sm text-slate-700 leading-relaxed bg-gradient-to-br from-slate-50 to-slate-100/50 p-6 rounded-2xl border-2 border-slate-200/70">
+                            {about || 'No professional summary provided yet. Click edit to add your career focus and professional objectives.'}
                         </p>
                     </div>
 
                     {/* Education Card */}
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
-                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">
+                    <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-xl">
+                        <h3 className="text-base font-black text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2">
+                            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-sm">
+                                🎓
+                            </span>
                             Education Background
                         </h3>
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {education.map((edu, idx) => (
                                 <div
                                     key={idx}
-                                    className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-lg transition-shadow"
                                 >
                                     <div>
-                                        <h4 className="text-sm font-black text-slate-900">{edu.institution}</h4>
+                                        <h4 className="text-base font-black text-slate-900">{edu.institution}</h4>
                                         <p className="text-xs text-indigo-600 font-semibold mt-0.5">
                                             {edu.degree} — {edu.department}
                                         </p>
@@ -1291,14 +1320,14 @@ export default function PortfolioView({ compact = false }) {
             {/* ── TAB 6: ASSESSMENT HIGHLIGHTS & BADGES ── */}
             {activeTab === 'highlights' && (
                 <div className="space-y-6">
-                    {/* EDI5 Assessment Highlights */}
+                    {/* NIPUNIQ Assessment Highlights */}
                     <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
                         <div className="flex items-center justify-between mb-4">
                             <div>
                                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                    EDI5 Assessment Highlights
+                                    NIPUNIQ Assessment Highlights
                                 </h3>
-                                <p className="text-xs text-slate-500">Real performance generated across EDI5 test engines</p>
+                                <p className="text-xs text-slate-500">Real performance generated across NIPUNIQ assessment engines</p>
                             </div>
                             <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full border border-indigo-200">
                                 Assessment Evidence Backed

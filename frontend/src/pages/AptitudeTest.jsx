@@ -34,6 +34,7 @@ export default function AptitudeTest() {
     const [timeRemaining, setTimeRemaining] = useState(null);
     const [showSubmitModal, setShowSubmitModal] = useState(false);
     const [toast, setToast] = useState(null);
+    const [error, setError] = useState(null);
     const [networkOffline, setNetworkOffline] = useState(false);
     const [sessionId, setSessionId] = useState(null);
     const [roundId, setRoundId] = useState(null);
@@ -525,7 +526,7 @@ export default function AptitudeTest() {
 
     if (networkOffline) {
         return (
-            <div className="flex h-screen flex-col items-center justify-center bg-[var(--color-bg-primary)] p-4 text-center">
+            <div className="assessment-runtime flex h-screen flex-col items-center justify-center bg-[var(--color-bg-primary)] p-4 text-center">
                 <div className="rounded-[12px] border border-[var(--color-danger)]/50 bg-[var(--color-bg-surface)] p-8 shadow-lg max-w-md w-full">
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-danger)]/10 text-[var(--color-danger)] mb-6">
                         <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -553,9 +554,26 @@ export default function AptitudeTest() {
         );
     }
 
+    if (error) {
+        return (
+            <div className="assessment-runtime flex h-screen items-center justify-center bg-[var(--color-bg-primary)] p-4 text-center">
+                <div className="max-w-md rounded-[12px] border border-[var(--color-danger)]/50 bg-[var(--color-bg-surface)] p-8 shadow-lg">
+                    <h2 className="mb-4 text-2xl font-bold text-[var(--color-text-primary)]">Assessment unavailable</h2>
+                    <p className="mb-8 text-sm text-[var(--color-text-secondary)]">{error}</p>
+                    <button
+                        onClick={() => navigate('/dashboard')}
+                        className="w-full rounded-lg bg-[var(--color-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/90"
+                    >
+                        Return to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     if (loading && timeRemaining === null) {
         return (
-            <div className="flex h-screen flex-col overflow-hidden bg-[var(--color-bg-primary)]">
+            <div className="assessment-runtime flex h-screen flex-col overflow-hidden bg-[var(--color-bg-primary)]">
                 <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 animate-pulse">
                     <div className="h-16 rounded-xl border border-[var(--color-border)] bg-white" />
                 </div>
@@ -580,7 +598,7 @@ export default function AptitudeTest() {
     const displayCount = questionCount || 1;
 
     return (
-        <div className="flex h-screen flex-col overflow-hidden bg-[var(--color-bg-primary)]">
+        <div className="assessment-runtime flex h-screen flex-col overflow-hidden bg-[var(--color-bg-primary)]">
             <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
                 <div className="rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 shadow-sm flex items-center justify-between">
                     <div>

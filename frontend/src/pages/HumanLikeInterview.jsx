@@ -41,6 +41,7 @@ export default function HumanLikeInterview() {
 
     const navigate = useNavigate();
     const proctoring = useBasicProctoring();
+    const { videoRef } = proctoring;
 
     const interviewId = localStorage.getItem('interview_id');
     const mediaRecorderRef = useRef(null);
@@ -49,7 +50,6 @@ export default function HumanLikeInterview() {
     const timerIntervalRef = useRef(null);
     const audioContextRef = useRef(null);
     const currentAudioRef = useRef(null);
-    const isPlayingRef = useRef(false);
 
     // ── Audio control (useRef-based, overlap-safe) ─────────────────────
     const audioRequestIdRef = useRef(0);
@@ -66,7 +66,7 @@ export default function HumanLikeInterview() {
         if (currentAudioRef.current) {
             try {
                 currentAudioRef.current.stop();
-            } catch(e) {
+            } catch {
                 // Already stopped — safe to ignore
             }
             currentAudioRef.current = null;
@@ -134,7 +134,9 @@ export default function HumanLikeInterview() {
             if (currentAudioRef.current) {
                 try { 
                     currentAudioRef.current.stop(); 
-                } catch (e) { }
+                } catch {
+                    // Audio may already be stopped during unmount.
+                }
                 currentAudioRef.current = null;
             }
             if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
@@ -154,7 +156,7 @@ export default function HumanLikeInterview() {
     // ── Initial load: fetch first question via GET /next ───────────────
     useEffect(() => {
         if (!interviewId) {
-            setToast({ type: 'error', message: 'Interview session not found' });
+            queueMicrotask(() => setToast({ type: 'error', message: 'Interview session not found' }));
             setTimeout(() => navigate('/dashboard'), 3000);
             return;
         }
@@ -192,8 +194,8 @@ export default function HumanLikeInterview() {
                             route: window.location.pathname,
                         });
                     }
-                } catch (e) {
-                    console.warn('Could not determine mock drive context:', e);
+                } catch (error) {
+                    console.warn('Could not determine mock drive context:', error);
                 }
                 
                 setInterviewState(STATES.LISTENING_TO_AI);
@@ -202,7 +204,7 @@ export default function HumanLikeInterview() {
                 const introText = "Hello! I'm your AI interviewer today. Let's have a natural conversation about your background and skills. Are you ready? Let's begin.";
                 try {
                     await playAudio(introText);
-                } catch (e) {
+                } catch {
                     console.warn('Intro TTS unavailable');
                 }
 
@@ -219,7 +221,7 @@ export default function HumanLikeInterview() {
                     const questionText = `Let's start with an easy one. ${res.question}`;
                     try {
                         await playAudio(questionText);
-                    } catch (e) {
+                    } catch {
                         console.warn('Question TTS failed');
                     }
 
@@ -261,7 +263,7 @@ export default function HumanLikeInterview() {
             timerIntervalRef.current = setInterval(() => {
                 setRecordingSeconds((s) => s + 1);
             }, 1000);
-        } catch (error) {
+        } catch {
             setToast({ type: 'error', message: 'Failed to access microphone' });
         }
     };
@@ -322,7 +324,9 @@ export default function HumanLikeInterview() {
             if (data.action === 'RETRY') {
                 // Silence retry — stay on same question
                 setInterviewState(STATES.LISTENING_TO_AI);
-                try { await playAudio(data.message); } catch (e) { }
+                try { await playAudio(data.message); } catch {
+                    // The response remains visible when TTS is unavailable.
+                }
                 setInterviewState(STATES.WAITING_FOR_CANDIDATE);
             }
 
@@ -332,7 +336,9 @@ export default function HumanLikeInterview() {
                 setCurrentQuestion(data.message);
                 setIsFollowup(true);
                 setFollowupType(data.followup_type);
-                try { await playAudio(data.message); } catch (e) { }
+                try { await playAudio(data.message); } catch {
+                    // The response remains visible when TTS is unavailable.
+                }
                 setInterviewState(STATES.WAITING_FOR_CANDIDATE);
             }
 
@@ -350,7 +356,9 @@ export default function HumanLikeInterview() {
                 }
 
                 // Brain message includes transition + next question
-                try { await playAudio(data.message); } catch (e) { }
+                try { await playAudio(data.message); } catch {
+                    // The response remains visible when TTS is unavailable.
+                }
                 setInterviewState(STATES.WAITING_FOR_CANDIDATE);
             }
 
@@ -362,7 +370,9 @@ export default function HumanLikeInterview() {
                 // Stop camera
                 if (proctoring.stopCamera) proctoring.stopCamera();
 
-                try { await playAudio(data.message); } catch (e) { }
+                try { await playAudio(data.message); } catch {
+                    // Completion can still be shown when TTS is unavailable.
+                }
                 setInterviewState(STATES.COMPLETE);
             }
 
@@ -436,7 +446,9 @@ export default function HumanLikeInterview() {
             }
             // Stop audio
             if (currentAudioRef.current) {
-                try { currentAudioRef.current.stop(); } catch (_) {}
+                try { currentAudioRef.current.stop(); } catch {
+                    // Audio may already be stopped during cleanup.
+                }
                 currentAudioRef.current = null;
             }
             // Stop proctoring
@@ -478,12 +490,12 @@ export default function HumanLikeInterview() {
     };
 
     return (
-        <div className="h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col overflow-hidden">
+        <div className="interview-runtime h-screen bg-slate-50 text-slate-900 flex flex-col overflow-hidden">
             {/* Minimal Top Bar */}
-            <div className="h-16 bg-black/30 backdrop-blur-sm border-b border-white/10 flex items-center justify-between px-8">
+            <div className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">E5</span>
+                    <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+                        <span className="text-white font-bold text-xs">N</span>
                     </div>
                     <div>
                         <div className="font-semibold">AI Interview</div>
@@ -541,7 +553,7 @@ export default function HumanLikeInterview() {
                     {/* Video Feed */}
                     <div className="flex-1 rounded-3xl overflow-hidden bg-black/50 backdrop-blur-sm border border-white/10 relative">
                         <video
-                            ref={proctoring.videoRef}
+                            ref={videoRef}
                             autoPlay
                             playsInline
                             muted
@@ -680,7 +692,7 @@ export default function HumanLikeInterview() {
                 {/* Right Sidebar - Interview Progress */}
                 <div className="w-80 flex flex-col gap-4">
                     {/* Interview Status */}
-                    <div className="bg-black/30 backdrop-blur-sm rounded-2xl border border-white/10 p-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
                         <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-4">Interview Status</h3>
 
                         {/* Progress */}
@@ -726,7 +738,7 @@ export default function HumanLikeInterview() {
                     </div>
 
                     {/* Tips */}
-                    <div className="bg-black/30 backdrop-blur-sm rounded-2xl border border-white/10 p-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
                         <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">Tips</h3>
                         <ul className="space-y-2 text-sm text-slate-400">
                             <li className="flex items-start gap-2">

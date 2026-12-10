@@ -21,7 +21,6 @@ export const useProctoring = (sessionId, onWarning) => {
     const [isInitialized, setIsInitialized] = useState(false);
     const [eventCounts, setEventCounts] = useState({});
     const [warnings, setWarnings] = useState([]);
-    const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(false);
     const [mediaStream, setMediaStream] = useState(null);
     const mediaStreamRef = useRef(null);
     
@@ -157,7 +156,6 @@ export const useProctoring = (sessionId, onWarning) => {
             }
             
             // Show prompt for user to initiate fullscreen
-            setShowFullscreenPrompt(true);
             return false;
         } catch (error) {
             console.error('Failed to enter fullscreen:', error);
@@ -176,30 +174,6 @@ export const useProctoring = (sessionId, onWarning) => {
             return false;
         }
     }, [sessionId]);
-
-    // Actually enter fullscreen (called from prompt)
-    const enterFullscreen = useCallback(async () => {
-        try {
-            const element = document.documentElement;
-            
-            if (element.requestFullscreen) {
-                await element.requestFullscreen();
-            } else if (element.webkitRequestFullscreen) {
-                await element.webkitRequestFullscreen();
-            } else if (element.msRequestFullscreen) {
-                await element.msRequestFullscreen();
-            } else if (element.mozRequestFullScreen) {
-                await element.mozRequestFullScreen();
-            }
-            
-            setShowFullscreenPrompt(false);
-            return true;
-        } catch (error) {
-            console.error('Failed to enter fullscreen:', error);
-            setShowFullscreenPrompt(false);
-            return false;
-        }
-    }, []);
 
     const handleFullscreenChange = useCallback(async () => {
         // Use a small delay to ensure the fullscreen state is updated

@@ -104,3 +104,30 @@ def list_student_assignments(db: Session = Depends(get_db), user: User = Depends
 def get_student_assignment_detail(assignment_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     assignment = get_student_assignment(db, user, assignment_id)
     return serialize_assignment(db, assignment)
+
+
+@router.post("/student/practice-assignments/{assignment_id}/rounds/{round_id}/start")
+def start_assigned_round(assignment_id: int, round_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Start an assigned assessment round for a student.
+    
+    This endpoint validates the assignment and returns the round configuration
+    so the frontend can navigate to the appropriate assessment page.
+    """
+    if user.role != "student":
+        raise HTTPException(403, "Student access required.")
+    
+    # Validate the assignment and round
+    from app.services.faculty_practice_assignment_service import validate_assigned_round_start
+    assignment, assessment, selected_round, existing_attempt = validate_assigned_round_start(
+        db, user, assignment_id, round_id
+    )
+    
+    # Return configuration for frontend navigation
+    configuration = selected_round.configuration or {}
+    return {
+        "assignment_id": assignment_id,
+        "assessment_round_id": round_id,
+        "round_type": selected_round.round_type,
+        "practice_type": configuration.get("practice_type", selected_round.round_type),
+        "sequence": selected_round.sequence,
+    }

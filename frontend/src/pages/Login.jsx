@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Toast } from '../components/Toast';
+import Logo from '../components/Logo';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -62,19 +63,14 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 font-['Inter'] antialiased flex flex-col">
+        <div className="auth-page min-h-screen bg-slate-50 text-slate-900 font-['Inter'] antialiased flex flex-col">
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
             {/* Top Navigation */}
             <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
                 <div className="flex justify-between items-center px-6 py-3.5 max-w-7xl mx-auto w-full">
-                    <Link to="/" className="flex items-center gap-2 group">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-sm group-hover:bg-indigo-700 transition-colors">
-                            AI
-                        </div>
-                        <span className="text-xl font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                            EDI-5
-                        </span>
+                    <Link to="/" className="group">
+                        <Logo size="sm" showText={true} className="group-hover:opacity-80 transition-opacity" />
                     </Link>
                     <Link
                         to="/register"
@@ -86,19 +82,30 @@ export default function Login() {
             </nav>
 
             {/* Main Content */}
-            <main className="flex-1 flex items-center justify-center px-6 py-20 pt-28">
-                <div className="w-full max-w-md">
+            <main className="auth-main flex-1 flex items-center justify-center px-6 py-20 pt-28">
+                <div className="auth-layout w-full max-w-5xl">
+                    <aside className="auth-aside hidden lg:flex">
+                        <span className="auth-eyebrow">NIPUNIQ workspace</span>
+                        <h1>Make readiness visible before it matters.</h1>
+                        <p>One focused workspace for assessments, evidence, interviews, and the next confident step.</p>
+                        <div className="auth-aside-points">
+                            <span>01 <b>Measure</b></span>
+                            <span>02 <b>Understand</b></span>
+                            <span>03 <b>Move forward</b></span>
+                        </div>
+                    </aside>
+                    <div className="auth-form-column">
                     {/* Heading */}
                     <div className="mb-8 text-center">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 mb-3">
-                            EDI5 Competency Platform
+                            NIPUNIQ Competency Platform
                         </span>
                         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Welcome Back</h1>
                         <p className="text-sm text-slate-500">Sign in to continue your placement-readiness journey</p>
                     </div>
 
                     {/* Card */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-xl shadow-slate-200/50">
+                    <div className="auth-card bg-white border border-slate-200 rounded-2xl p-8 shadow-xl shadow-slate-200/50">
                         <form onSubmit={handleSubmit} className="space-y-4">
                             {/* Error Banner */}
                             {apiError && !dismissError && (
@@ -158,6 +165,7 @@ export default function Login() {
                                 Create Account
                             </Link>
                         </div>
+                    </div>
                     </div>
                 </div>
             </main>

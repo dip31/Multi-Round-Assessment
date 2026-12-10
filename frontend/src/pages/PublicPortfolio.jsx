@@ -7,6 +7,7 @@ export default function PublicPortfolio() {
     const [portfolio, setPortfolio] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [selectedSkillCategory, setSelectedSkillCategory] = useState('All');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -78,9 +79,6 @@ export default function PublicPortfolio() {
         projects = [],
         certifications = [],
         experience = [],
-        achievements = [],
-        research = [],
-        patents = [],
         assessment_highlights = [],
         badges = [],
         learning_journey = [],
@@ -96,15 +94,13 @@ export default function PublicPortfolio() {
         .toUpperCase();
 
     const skillCategories = ['All', 'Programming', 'Development', 'Core CS', 'AI/ML', 'Tools'];
-    const [selectedSkillCategory, setSelectedSkillCategory] = useState('All');
-
     const filteredSkills =
         selectedSkillCategory === 'All'
             ? skills
             : skills.filter((s) => s.category?.toLowerCase() === selectedSkillCategory.toLowerCase());
 
     return (
-        <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="public-portfolio min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
             <div className="max-w-5xl mx-auto space-y-8">
                 {/* Header */}
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
@@ -112,7 +108,7 @@ export default function PublicPortfolio() {
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-start gap-4 sm:gap-6">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-2xl sm:text-3xl shadow-md shrink-0">
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black text-2xl sm:text-3xl shadow-md shrink-0">
                                 {initials}
                             </div>
                             <div>
@@ -205,7 +201,7 @@ export default function PublicPortfolio() {
                 <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2 text-indigo-900 font-bold">
                         <span>[Shield]</span>
-                        <span>EDI5 Evidence-Aware Verification:</span>
+                        <span>NIPUNIQ Evidence-Aware Verification:</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-4 text-slate-600">
                         <span className="inline-flex items-center gap-1.5">
@@ -621,7 +617,7 @@ export default function PublicPortfolio() {
 
                 {/* Footer */}
                 <div className="text-center text-xs text-slate-400 py-8 border-t border-slate-200">
-                    <p>This portfolio is shared publicly by the candidate via EDI5 Placement Readiness Platform.</p>
+                    <p>This portfolio is shared publicly by the candidate via NIPUNIQ Placement Readiness Platform.</p>
                     <p className="mt-1">Last updated: {new Date().toLocaleDateString()}</p>
                 </div>
             </div>

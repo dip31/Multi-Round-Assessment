@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+    import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Toast } from '../components/Toast';
 import PageSkeleton from '../components/shared/PageSkeleton';
@@ -6,11 +6,12 @@ import StudentLayout from '../components/StudentLayout';
 import Navbar from '../components/Navbar';
 
 import { getProfile } from '../services/profileService';
-import { getResumes, getResumeFileUrl, viewResumeFile } from '../services/resumeService';
-import { getSessionStatus, startSession, startFreshSession, startPractice } from '../services/sessionService';
+import { getResumes } from '../services/resumeService';
+import { getSessionStatus, startFreshSession, startPractice } from '../services/sessionService';
 import { getAnalytics } from '../services/reportService';
 import api from '../services/api';
 import PortfolioView from '../components/portfolio/PortfolioView';
+import StudentPracticeAssignments from '../components/StudentPracticeAssignments';
 
 export default function Dashboard() {
     const navigate = useNavigate();
@@ -89,7 +90,7 @@ export default function Dashboard() {
     const department = studentProfile.department || 'General Engineering';
     const graduationYear = studentProfile.graduation_year || 2026;
     const targetRole = studentProfile.target_role || 'Software Developer';
-    const institution = studentProfile.institution || 'EDI5 Engineering Campus';
+    const institution = studentProfile.institution || 'NIPUNIQ Engineering Campus';
     const cgpa = studentProfile.cgpa !== undefined && studentProfile.cgpa !== null ? Number(studentProfile.cgpa) : 0.0;
     const backlogs = studentProfile.backlogs_count !== undefined && studentProfile.backlogs_count !== null ? Number(studentProfile.backlogs_count) : 0;
     const eligibility = studentProfile.placement_eligibility || null;
@@ -108,27 +109,16 @@ export default function Dashboard() {
         return rounds.find((r) => r.round_type === type) || null;
     };
 
-    const aptRound = getRoundData('aptitude');
     const codRound = getRoundData('coding');
-    const intRound = getRoundData('interview');
 
-    // Use ONLY the current session's round status for card state.
-    // analyticsCompletedRounds spans all historical sessions and incorrectly
-    // marks a round as "completed" when the current session has it active.
-    const analyticsCompletedRounds = Array.isArray(analytics?.completed_rounds) ? analytics.completed_rounds : [];
-
-    const isAptitudeCompleted = aptRound?.status === 'completed';
     const isCodingCompleted = codRound?.status === 'completed';
-    const isInterviewCompleted = intRound?.status === 'completed';
+    const completedRounds = rounds.filter((round) => round.status === 'completed').length;
+    const activeRound = rounds.find((round) => round.status === 'active');
 
     // For progress KPIs (dashboard metrics), include historical data so the
     // overall score / percentile / rounds-done count remains meaningful.
-    const completedRoundsCount = [isAptitudeCompleted, isCodingCompleted, isInterviewCompleted].filter(Boolean).length;
-    const progressPercent = Math.round((completedRoundsCount / 3) * 100);
-
     // Real analytics values
     const overallScore = analytics?.overall_score !== undefined ? analytics.overall_score : (sessionData?.total_score ? Math.round(sessionData.total_score * 100) : 0);
-    const accuracyRate = analytics?.accuracy !== undefined ? analytics.accuracy : 0;
     const percentile = analytics?.percentile !== undefined && analytics?.percentile !== null ? analytics.percentile : null;
 
     // Extracted / Verified Skills
@@ -171,8 +161,6 @@ export default function Dashboard() {
             setStartingRound(null);
         }
     };
-
-    const handleStartAptitude = () => handleStartPractice('mcq');
 
     const handleStartCoding = async () => {
         setStartingRound('coding');
@@ -259,7 +247,7 @@ export default function Dashboard() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100">
+        <div className="student-dashboard app-canvas min-h-screen text-slate-900 font-sans antialiased selection:bg-indigo-100">
             <Navbar
                 position="sticky"
                 rightContent={
@@ -278,9 +266,28 @@ export default function Dashboard() {
 
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
-            <main className="max-w-7xl mx-auto px-6 py-8">
+            <main className="app-content max-w-7xl">
+                <section className="dashboard-command-center" aria-labelledby="dashboard-command-title">
+                    <div className="dashboard-command-copy">
+                        <span className="app-eyebrow">Candidate workspace</span>
+                        <h1 id="dashboard-command-title">Your path to placement, in one view.</h1>
+                        <p>{targetRole} readiness for {institution}. Complete the next useful round and keep your evidence moving forward.</p>
+                        <div className="dashboard-command-actions">
+                            <button type="button" onClick={() => handleStartPractice('mcq')} disabled={startingRound === 'mcq'} className="dashboard-primary-action">
+                                {startingRound === 'mcq' ? 'Opening round…' : 'Continue with aptitude'}
+                            </button>
+                            <button type="button" onClick={() => navigate('/portfolio')} className="dashboard-secondary-action">Open portfolio</button>
+                        </div>
+                    </div>
+                    <div className="dashboard-command-status">
+                        <div className="dashboard-status-heading"><span className="dashboard-status-dot" aria-hidden="true" /> <span>{activeRound ? 'Round in progress' : 'Workspace status'}</span></div>
+                        <strong>{activeRound?.round_type || (completedRounds > 0 ? 'Keep building momentum' : 'Ready to begin')}</strong>
+                        <div className="dashboard-command-progress" aria-label={`${completedRounds} of ${rounds.length || 3} rounds completed`}><span style={{ width: `${rounds.length ? Math.min(100, (completedRounds / rounds.length) * 100) : 0}%` }} /></div>
+                        <div className="dashboard-command-meta"><span>{completedRounds} of {rounds.length || 3} rounds complete</span><span>{allSkills.length} skills mapped</span></div>
+                    </div>
+                </section>
                 {/* ── 1. Student Identity & Authoritative Eligibility Header ── */}
-                <div className="bg-white border border-slate-200/90 rounded-3xl p-6 md:p-8 mb-8 shadow-sm">
+                <div className="dashboard-profile-rail app-panel mb-8 rounded-[28px] border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/70 p-6 md:p-8">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         {/* Candidate Identity */}
                         <div className="flex items-start gap-4 md:gap-5">
@@ -369,7 +376,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* ── 2. Executive KPI Strip (Real Data) ── */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="dashboard-kpis mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {/* KPI 1: Overall Readiness Score */}
                     <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
                         <div className="flex items-center justify-between mb-2">
@@ -773,6 +780,17 @@ export default function Dashboard() {
                                 </div>
                             </div>
                         </div>
+
+                {/* ── 3A. Faculty Assigned Practice Assessments ── */}
+                <div className="mb-8">
+                    <div className="mb-4">
+                        <h2 className="text-xl font-black text-slate-900 tracking-tight">Faculty Assigned Assessments</h2>
+                        <p className="text-xs text-slate-500 font-medium">
+                            Practice assessments assigned by your faculty that require completion
+                        </p>
+                    </div>
+                    <StudentPracticeAssignments />
+                </div>
 
                 {/* ── 3B. Mock Drive Simulation ── */}
                 <div className="mb-8">

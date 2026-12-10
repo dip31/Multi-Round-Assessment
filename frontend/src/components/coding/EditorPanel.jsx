@@ -75,18 +75,18 @@ export default function EditorPanel({
   const statusInfo = getResultStatus();
 
   return (
-    <main className="flex flex-col h-full bg-slate-950">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 bg-slate-950/80 backdrop-blur">
+    <main className="flex flex-col h-full bg-white">
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 bg-white/95 backdrop-blur">
         <div className="flex items-center gap-3">
           <label className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400 hidden sm:block">Language</label>
           <select
             value={language}
             onChange={(e) => onLanguageChange(e.target.value)}
-            className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/20 appearance-none cursor-pointer"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 appearance-none cursor-pointer"
             aria-label="Programming language"
           >
             {Object.entries(LANGUAGE_CONFIG).map(([key, config]) => (
-              <option key={key} value={key} className="bg-slate-900">
+              <option key={key} value={key} className="bg-white">
                 {config.label}
               </option>
             ))}
@@ -97,7 +97,7 @@ export default function EditorPanel({
           <button
             onClick={onSave}
             disabled={saveStatus === 'saving'}
-            className="p-2 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:border-white/20 transition disabled:opacity-50"
+            className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition disabled:opacity-50"
             title="Save (Ctrl+S)"
             aria-label="Save code"
           >
@@ -110,7 +110,7 @@ export default function EditorPanel({
           <button
             onClick={onRun}
             disabled={isRunning || isSubmitting}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Run visible tests"
           >
             <Play className="w-4 h-4" />
@@ -120,7 +120,7 @@ export default function EditorPanel({
           <button
             onClick={onSubmit}
             disabled={isRunning || isSubmitting}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-sm font-semibold text-slate-950 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Submit solution"
           >
             <Send className="w-4 h-4" />
@@ -165,10 +165,10 @@ export default function EditorPanel({
         />
 
         {!editorLoaded && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950 z-10">
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-50 z-10">
             <div className="animate-pulse space-y-2 text-slate-500">
-              <div className="h-4 w-3/4 rounded bg-white/10" />
-              <div className="h-4 w-1/2 rounded bg-white/10" />
+              <div className="h-4 w-3/4 rounded bg-slate-200" />
+              <div className="h-4 w-1/2 rounded bg-slate-200" />
             </div>
           </div>
         )}

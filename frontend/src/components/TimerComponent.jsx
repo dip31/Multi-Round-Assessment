@@ -11,7 +11,6 @@ export default function TimerComponent({
   mode,
   onThinkingComplete,
   onEarlyStart,
-  isRecording,
   recordingSeconds,
 }) {
   const [secondsLeft, setSecondsLeft] = useState(duration || 0);

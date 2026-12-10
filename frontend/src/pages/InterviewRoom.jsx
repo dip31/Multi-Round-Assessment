@@ -57,10 +57,10 @@ export default function InterviewRoom() {
     useEffect(() => {
         if (!interviewId) {
             console.error('No interview_id found in localStorage');
-            setToast({
+            queueMicrotask(() => setToast({
                 type: 'error',
                 message: 'Interview session not found. Redirecting to dashboard...',
-            });
+            }));
             setTimeout(() => {
                 navigate('/dashboard');
             }, 3000);
@@ -96,7 +96,7 @@ export default function InterviewRoom() {
             if (audioSourceRef.current) {
                 try {
                     audioSourceRef.current.stop();
-                } catch (e) {
+                } catch {
                     // Already stopped
                 }
                 audioSourceRef.current = null;
@@ -190,7 +190,7 @@ export default function InterviewRoom() {
                 const audioBytes = await synthesizeSpeech(res.question);
                 try {
                     await playAudio(audioBytes);
-                } catch (audioError) {
+                } catch {
                     // TTS failed but interview continues
                     console.warn('Audio playback failed, showing text instead');
                 }
@@ -237,7 +237,9 @@ export default function InterviewRoom() {
             clearInterval(tipPollingRef.current);
             try { 
                 audioSourceRef.current?.stop(); 
-            } catch (_) {}
+            } catch {
+                // Audio may already be stopped during cleanup.
+            }
             audioContextRef.current?.close();
             proctoring.stopMonitoring?.();
         };
@@ -317,7 +319,7 @@ export default function InterviewRoom() {
             timerIntervalRef.current = setInterval(() => {
                 setRecordingSeconds((s) => s + 1);
             }, 1000);
-        } catch (error) {
+        } catch {
             setToast({
                 type: 'error',
                 message: 'Failed to access microphone',
@@ -383,7 +385,7 @@ export default function InterviewRoom() {
                 setTranscript('');
                 setTimeout(fetchNextQuestion, 2000);
             }
-        } catch (error) {
+        } catch {
             setToast({
                 type: 'error',
                 message: 'Failed to submit response',
@@ -417,7 +419,9 @@ export default function InterviewRoom() {
             // Stop audio
             try { 
                 audioSourceRef.current?.stop(); 
-            } catch (_) {}
+            } catch {
+                // Audio may already be stopped during submission cleanup.
+            }
             
             // Stop proctoring
             proctoring.stopMonitoring?.();
@@ -465,13 +469,13 @@ export default function InterviewRoom() {
     };
     
     return (
-        <div className="h-screen bg-slate-950 text-white flex flex-col overflow-hidden">
+        <div className="interview-runtime h-screen bg-slate-50 text-slate-900 flex flex-col overflow-hidden">
             {/* Top Bar */}
-            <div className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-8">
+            <div className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm">
                 {/* Logo */}
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">E5</span>
+                    <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+                        <span className="text-white font-bold text-xs">N</span>
                     </div>
                     <span className="font-semibold text-sm">Interview</span>
                 </div>
@@ -526,7 +530,7 @@ export default function InterviewRoom() {
                 {/* Left Sidebar - Proctoring (w-72) */}
                 <div className="w-72 flex flex-col gap-4 overflow-y-auto">
                     {/* Webcam */}
-                    <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900">
+                    <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
                         <ProctoringVideoDisplay 
                             videoRef={proctoring.videoRef}
                             canvasRef={proctoring.canvasRef}
@@ -536,7 +540,7 @@ export default function InterviewRoom() {
                     </div>
 
                     {/* Proctoring Monitor */}
-                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                         <AdvancedProctoringMonitor 
                             violations={proctoring.violations || []}
                             riskScore={proctoring.riskScore || 0}
@@ -614,7 +618,7 @@ export default function InterviewRoom() {
                 {/* Main Panel - Question & Controls */}
                 <div className="flex-1 flex flex-col justify-between overflow-hidden">
                     {/* Question Card */}
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-8 overflow-auto flex-1 mb-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-8 overflow-auto flex-1 mb-6 shadow-sm">
                         {roomState === STATES.LOADING && (
                             <div className="flex flex-col items-center justify-center h-full">
                                 <div className="w-12 h-12 border-4 border-slate-700 border-t-blue-500 rounded-full animate-spin mb-4"></div>
@@ -667,7 +671,7 @@ export default function InterviewRoom() {
                     </div>
                     
                     {/* Control Panel */}
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-8">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
                         {roomState === STATES.READY && (
                             <div className="text-center">
                                 <p className="text-slate-400 text-base mb-6">Ready to answer?</p>

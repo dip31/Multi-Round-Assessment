@@ -39,7 +39,7 @@ export default function ResumeUpload() {
     const [loadingInterviewers, setLoadingInterviewers] = useState(false);
     const [previewingVoice, setPreviewingVoice] = useState(null);
     const [voiceModes, setVoiceModes] = useState(null);
-    const [voiceModesError, setVoiceModesError] = useState(false);
+    const [, setVoiceModesError] = useState(false);
     const [selectedVoiceMode, setSelectedVoiceMode] = useState('retell_hosted');
 
     const intervalIdRef = useRef(null);
@@ -351,51 +351,55 @@ export default function ResumeUpload() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 font-['Inter'] antialiased">
+        <div className="resume-workspace min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 text-slate-900 font-['Inter'] antialiased">
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
-            <main className="mx-auto max-w-3xl px-6 py-12 pt-20">
+            <main className="mx-auto max-w-4xl px-6 py-12 pt-20">
                 {/* Back Link */}
                 <div className="mb-8">
                     <button
-                        onClick={() => navigate('/dashboard')}
-                        className="text-slate-500 hover:text-slate-900 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        onClick={() => navigate('/home')}
+                        className="text-slate-600 hover:text-slate-900 text-sm font-bold flex items-center gap-2 transition-colors hover:gap-3"
                     >
-                        <span>←</span> Back to Dashboard
+                        <span>←</span> Back to Home
                     </button>
                 </div>
 
-                {/* Header */}
-                <div className="mb-10">
-                    <div className="inline-block text-[11px] font-bold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 mb-3">
-                        Round 3 — AI Technical & Behavioral Interview
+                {/* Modern Hero Header */}
+                <div className="mb-10 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-8 shadow-2xl">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent"></div>
+                    <div className="relative z-10">
+                        <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/90 bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-full border border-white/30 mb-4">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Round 3 — AI Interview Preparation
+                        </div>
+                        <h1 className="text-4xl font-black tracking-tight text-white mb-3">
+                            Select Your Resume
+                        </h1>
+                        <p className="text-white/90 text-base max-w-2xl">
+                            Choose which resume from your profile you want to be interviewed for, or upload a new one to get started.
+                        </p>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900 mb-2">
-                        Select Resume for Interview
-                    </h1>
-                    <p className="text-slate-500 text-sm">
-                        Choose which resume from your profile you want to be interviewed for, or upload a new one.
-                    </p>
                 </div>
 
                 {/* Progress Stepper */}
-                <div className="mb-10 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-                    <div className="flex items-center justify-between">
+                <div className="mb-10 bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-xl">
+                    <div className="flex items-center justify-between gap-2">
                         {steps.map((step, idx) => (
                             <div key={idx} className="flex flex-col items-center flex-1 relative">
                                 <div
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 font-bold text-xs transition-all ${
+                                    className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 font-bold text-sm transition-all shadow-lg ${
                                         step.completed
-                                            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
+                                            ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-emerald-500/40'
                                             : idx === 0 && state !== STATES.IDLE
-                                            ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
-                                            : 'bg-slate-100 text-slate-500 border border-slate-200'
+                                            ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-indigo-500/40'
+                                            : 'bg-slate-100 text-slate-500 border-2 border-slate-200'
                                     }`}
                                 >
                                     {step.completed ? '✓' : idx + 1}
                                 </div>
                                 <p
-                                    className={`text-[11px] font-semibold text-center ${
+                                    className={`text-xs font-bold text-center ${
                                         step.completed ? 'text-emerald-700' : 'text-slate-600'
                                     }`}
                                 >
@@ -686,13 +690,22 @@ export default function ResumeUpload() {
                                     <div
                                         onDragOver={(e) => e.preventDefault()}
                                         onDrop={handleDrop}
-                                        className="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 text-center bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer"
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-label="Select a PDF resume to upload"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                fileInputRef.current?.click();
+                                            }
+                                        }}
+                                        className="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 text-center bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500"
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         <input
                                             ref={fileInputRef}
                                             type="file"
-                                            accept=".pdf"
+                                            accept="application/pdf,.pdf"
                                             onChange={handleFileSelect}
                                             className="hidden"
                                         />
@@ -706,8 +719,8 @@ export default function ResumeUpload() {
                                         </div>
                                         <div className="text-slate-400 text-xs mt-1">
                                             {selectedFile
-                                                ? `${Math.round(selectedFile.size / 1024)} KB`
-                                                : 'PDF document only, up to 10MB'}
+                                                ? `${Math.round(selectedFile.size / 1024)} KB • PDF document`
+                                                : 'PDF documents only, up to 10MB'}
                                         </div>
                                     </div>
                                 </div>

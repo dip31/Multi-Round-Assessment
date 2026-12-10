@@ -5,7 +5,7 @@
  * and privacy-focused video processing.
  */
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Camera, CameraOff, Eye, EyeOff } from 'lucide-react';
 
 const ProctoringVideoDisplay = ({ 

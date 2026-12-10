@@ -87,7 +87,7 @@ export default function FacultyAssessmentsSection({ onOpenAssignment }) {
         } finally {
             if (current === requestId.current) setLoading(false);
         }
-    }, [filters, page]);
+    }, []);
     useEffect(() => { load(); }, [load]);
 
     const filterOptions = data.filters || {};

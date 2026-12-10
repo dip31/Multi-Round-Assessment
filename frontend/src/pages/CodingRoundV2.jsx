@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { getProblems, startRound, runCode, submitCode, finishRound } from '../services/codingService';
 import { getSessionStatus, abandonPracticeRound } from '../services/sessionService';
 import useAdvancedProctoring from '../hooks/useAdvancedProctoring';
@@ -15,7 +15,6 @@ import { isMockDriveSession, getMockDriveId, getMockDriveCompletionUrl } from '.
 
 export default function CodingRoundV2() {
   const navigate = useNavigate();
-  const location = useLocation();
   
   const [problems, setProblems] = useState([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -48,9 +47,6 @@ export default function CodingRoundV2() {
     assessmentModeRef.current = isMockDrive ? 'mock_drive' : 'practice';
   }, [isMockDrive]);
 
-  const storedSessionId = location.state?.sessionId 
-    || parseInt(localStorage.getItem('coding_round_id') || '0', 10) 
-    || null;
   // sessionId is resolved separately so we only pass a real id to proctoring.
   const [sessionId, setSessionId] = useState(null); // Don't use stale localStorage value
   const [roundId, setRoundId] = useState(null);
@@ -460,7 +456,7 @@ export default function CodingRoundV2() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="coding-runtime min-h-screen bg-slate-950 text-slate-100">
         <div className="animate-pulse space-y-4 p-4 max-w-[1600px] mx-auto">
           <div className="h-16 rounded-xl bg-white/5 border border-white/10" />
           <div className="grid gap-4 lg:grid-cols-[35%_1fr] h-[calc(100vh-8rem)]">
@@ -478,7 +474,7 @@ export default function CodingRoundV2() {
 
   if (!current) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+      <div className="coding-runtime min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
         <div className="max-w-md text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-400/10 border border-red-400/30 flex items-center justify-center">
             <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -493,7 +489,7 @@ export default function CodingRoundV2() {
   }
 
   return (
-    <div className={`min-h-screen bg-slate-950 text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}>
+    <div className={`coding-runtime min-h-screen bg-slate-950 text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}>
       {proctoringWarnings.length > 0 && !testTerminated && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[200] w-full max-w-xl px-4 space-y-2 pointer-events-none">
           {proctoringWarnings.map((warning, index) => (

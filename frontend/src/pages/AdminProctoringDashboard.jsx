@@ -5,7 +5,7 @@
  * risk assessment, and candidate behavior analysis.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Users, 
   AlertTriangle, 
@@ -21,7 +21,6 @@ import advancedProctoringService from '../services/advancedProctoringService';
 import AdminLayout from '../components/AdminLayout';
 
 const AdminProctoringDashboard = () => {
-  const [sessions, setSessions] = useState([]);
   const [highRiskSessions, setHighRiskSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,11 +29,7 @@ const AdminProctoringDashboard = () => {
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
 
   // Load dashboard data
-  useEffect(() => {
-    loadDashboardData();
-  }, [riskThreshold]);
-
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -43,15 +38,16 @@ const AdminProctoringDashboard = () => {
       setHighRiskSessions(highRiskData.sessions);
       
       // TODO: Load all sessions with pagination
-      // const allSessionsData = await proctoringService.getAllSessions();
-      // setSessions(allSessionsData);
-      
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [riskThreshold]);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [loadDashboardData]);
 
   // Load session details
   const loadSessionDetails = async (sessionId) => {
@@ -121,23 +117,23 @@ const AdminProctoringDashboard = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
       </div>
     );
   }
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="admin-surface space-y-6">
         {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Proctoring Dashboard</h1>
-          <p className="text-gray-600">Monitor candidate behavior and assessment integrity</p>
+          <h1 className="text-2xl font-bold text-slate-900">Proctoring Dashboard</h1>
+          <p className="text-slate-600">Monitor candidate behavior and assessment integrity</p>
         </div>
         <button
           onClick={exportData}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+          className="px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 flex items-center space-x-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
         >
           <Download className="w-4 h-4" />
           <span>Export Report</span>
@@ -146,31 +142,31 @@ const AdminProctoringDashboard = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Total Sessions</p>
-              <p className="text-2xl font-bold text-gray-900">{highRiskSessions.length}</p>
+              <p className="text-sm text-slate-600">Total Sessions</p>
+              <p className="text-2xl font-bold text-slate-900">{highRiskSessions.length}</p>
             </div>
-            <Users className="w-8 h-8 text-blue-600" />
+            <Users className="w-8 h-8 text-indigo-600" />
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">High Risk Sessions</p>
+              <p className="text-sm text-slate-600">High Risk Sessions</p>
               <p className="text-2xl font-bold text-red-600">{highRiskSessions.length}</p>
             </div>
             <AlertTriangle className="w-8 h-8 text-red-600" />
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Total Violations</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-slate-600">Total Violations</p>
+              <p className="text-2xl font-bold text-slate-900">
                 {highRiskSessions.reduce((sum, session) => sum + session.total_violations, 0)}
               </p>
             </div>
@@ -178,11 +174,11 @@ const AdminProctoringDashboard = () => {
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Avg Risk Score</p>
-              <p className="text-2xl font-bold text-gray-900">
+              <p className="text-sm text-slate-600">Avg Risk Score</p>
+              <p className="text-2xl font-bold text-slate-900">
                 {highRiskSessions.length > 0 
                   ? (highRiskSessions.reduce((sum, session) => sum + session.avg_risk_score, 0) / highRiskSessions.length).toFixed(2)
                   : '0.00'
@@ -195,7 +191,7 @@ const AdminProctoringDashboard = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center space-x-2">
             <Search className="w-4 h-4 text-gray-500" />

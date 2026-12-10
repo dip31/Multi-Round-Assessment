@@ -86,7 +86,7 @@ export default function TPOLayout({ children }) {
 
     return (
         <TPOLayoutContext.Provider value={ctx}>
-            <div className="min-h-screen bg-slate-50 glass-wash text-slate-900 font-['Inter'] antialiased">
+            <div className="app-canvas min-h-screen text-slate-900 font-['Inter'] antialiased">
                 <Navbar position="sticky" onLogout={() => navigate('/login')} />
 
                 {/* Desktop sidebar - hover-expandable rail (collapsed w-20, expands to w-64 on hover/focus) */}
@@ -97,10 +97,10 @@ export default function TPOLayout({ children }) {
                 >
                     <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200 shrink-0">
                         <div className="w-8 h-8 shrink-0 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md">
-                            AI
+                            N
                         </div>
                         <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100 transition-opacity duration-300">
-                            EDI-5
+                            NIPUNIQ
                         </span>
                     </div>
                     <nav className="flex-1 px-3 py-4 overflow-y-auto overflow-x-hidden" aria-label="Primary">
@@ -154,9 +154,9 @@ export default function TPOLayout({ children }) {
                         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 shrink-0">
                             <div className="flex items-center gap-3">
                                 <div className="w-8 h-8 shrink-0 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md">
-                                    AI
+                                    N
                                 </div>
-                                <span className="text-lg font-bold tracking-tight text-slate-900">EDI-5</span>
+                                <span className="text-lg font-bold tracking-tight text-slate-900">NIPUNIQ</span>
                             </div>
                             <button
                                 ref={drawerCloseRef}

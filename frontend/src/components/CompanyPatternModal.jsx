@@ -116,7 +116,7 @@ export default function CompanyPatternModal({
     const [uploadLabel, setUploadLabel] = useState('');
 
     // Review pattern notes
-    const [reviewNotes, setReviewNotes] = useState('');
+    const [reviewNotes] = useState('');
 
     // Blueprint edit draft state
     const [blueprintDraft, setBlueprintDraft] = useState(null);
@@ -353,7 +353,7 @@ export default function CompanyPatternModal({
             onToast?.({
                 type: 'success',
                 message: ['generic_fallback', 'pre_seeded_benchmark'].includes(res.data.pattern_data?.source_provenance?.classification)
-                    ? 'Generated pattern using EDI5 benchmark fallback.'
+                    ? 'Generated pattern using NIPUNIQ benchmark fallback.'
                     : 'Structured pattern generated successfully from evidence.',
             });
             loadCompanyData(companyName, targetRole);
@@ -773,7 +773,7 @@ export default function CompanyPatternModal({
             await api.delete(`/tpo/company-data/historical/${sourceId}`);
             onToast?.({ type: 'success', message: 'Historical source deleted.' });
             loadCompanyData(companyName, targetRole);
-        } catch (err) {
+        } catch {
             onToast?.({ type: 'error', message: 'Failed to delete historical source.' });
         }
     };
@@ -1778,7 +1778,7 @@ export default function CompanyPatternModal({
                                                             Topic Distribution &amp; Target Weights
                                                         </div>
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                                                            {(round.topics || []).map((t, tIdx) => (
+                                                            {(round.topics || []).map((t) => (
                                                                 <div key={t.topic} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between">
                                                                     <div>
                                                                         <div className="text-xs font-semibold text-slate-800">{t.topic}</div>
@@ -2052,7 +2052,7 @@ export default function CompanyPatternModal({
                                                                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                                                                 : 'bg-sky-50 text-sky-700 border-sky-200'
                                                         }`}>
-                                                            {src.source_type === 'pre_seeded' ? 'EDI5 Benchmark' : src.source_type === 'file_upload' ? `File: ${src.file_name || 'Upload'}` : 'Manual Entry'}
+                                                            {src.source_type === 'pre_seeded' ? 'NIPUNIQ Benchmark' : src.source_type === 'file_upload' ? `File: ${src.file_name || 'Upload'}` : 'Manual Entry'}
                                                         </span>
                                                         {rdata.year && (
                                                             <span className="text-[11px] font-medium text-slate-500">

@@ -50,10 +50,14 @@ export default function Analytics() {
     if (loading) {
         return (
             <StudentModeLayout>
-                <div className="min-h-screen flex items-center justify-center">
+                <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-indigo-50/30">
                     <div className="text-center">
-                        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                        <p className="text-slate-500 text-sm font-semibold">Loading student analytics...</p>
+                        <div className="relative w-20 h-20 mx-auto mb-6">
+                            <div className="absolute inset-0 border-4 border-indigo-200 rounded-full"></div>
+                            <div className="absolute inset-0 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900 mb-2">Loading Analytics</h3>
+                        <p className="text-slate-500 text-sm">Gathering your performance insights...</p>
                     </div>
                 </div>
             </StudentModeLayout>
@@ -63,22 +67,22 @@ export default function Analytics() {
     if (error) {
         return (
             <StudentModeLayout>
-                <div className="min-h-screen flex items-center justify-center p-6">
-                    <div className="bg-white border border-slate-200 rounded-3xl p-8 max-w-md w-full text-center shadow-sm">
-                    <div className="w-14 h-14 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
+                <div className="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-slate-50 to-indigo-50/30">
+                    <div className="bg-white border-2 border-slate-200 rounded-3xl p-10 max-w-md w-full text-center shadow-2xl">
+                        <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg">
+                            <svg className="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <h2 className="text-2xl font-black text-slate-900 mb-3">Unable to Load Analytics</h2>
+                        <p className="text-slate-600 text-sm mb-8 leading-relaxed">{error}</p>
+                        <button
+                            onClick={() => window.location.reload()}
+                            className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold py-3.5 rounded-xl text-sm uppercase tracking-wider transition-all shadow-lg hover:shadow-xl cursor-pointer"
+                        >
+                            Try Again
+                        </button>
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900 mb-2">Unable to Load Analytics</h2>
-                    <p className="text-slate-500 text-xs mb-6 leading-relaxed">{error}</p>
-                    <button
-                        onClick={() => window.location.reload()}
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer"
-                    >
-                        Try Again
-                    </button>
-                </div>
                 </div>
             </StudentModeLayout>
         );
@@ -99,101 +103,114 @@ export default function Analytics() {
 
     return (
         <StudentModeLayout>
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-                {/* Header Strip */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                                Student Performance Analytics
-                            </h1>
-                            <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full border border-indigo-200 uppercase tracking-wider">
-                                Real DB Data
-                            </span>
+            <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+                
+                {/* Light Gradient Hero Header */}
+                <div className="mb-10 relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-indigo-50/50 to-violet-50/30 border-2 border-slate-200 p-8 shadow-xl">
+                    <div className="relative z-10">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                            <div className="flex items-center gap-3">
+                                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                                    <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 border border-indigo-200 mb-2">
+                                        <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                                        Live Data
+                                    </div>
+                                    <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                                        Performance Analytics
+                                    </h1>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => navigate('/home')}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-sm font-bold text-slate-700 shadow-md transition-all hover:shadow-lg"
+                            >
+                                ← Back to Home
+                            </button>
                         </div>
-                        <p className="text-xs text-slate-500 font-medium mt-1">
+                        <p className="text-slate-700 text-base max-w-3xl leading-relaxed font-medium">
                             Comprehensive readiness evaluation across Aptitude, Technical, Coding, and Interview dimensions
                         </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => navigate('/dashboard')}
-                            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-2xs transition-all cursor-pointer"
-                        >
-                            ← Back to Dashboard
-                        </button>
                     </div>
                 </div>
 
                 {/* 1. OVERALL READINESS SCORECARD */}
-                <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
-                        <div className="md:col-span-1 p-6 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white text-center shadow-md">
-                            <span className="text-[11px] font-bold uppercase tracking-wider opacity-90 block mb-1">
-                                Overall Placement Readiness
-                            </span>
-                            <div className="text-5xl font-black my-2 tracking-tight">
-                                {overview.overall_readiness !== undefined ? `${overview.overall_readiness}%` : '0%'}
+                <section className="bg-white rounded-3xl p-8 border-2 border-slate-200 shadow-2xl">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-center">
+                        <div className="md:col-span-1 p-8 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white text-center shadow-2xl relative overflow-hidden">
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                            <div className="relative z-10">
+                                <span className="text-xs font-bold uppercase tracking-wider text-white/90 block mb-2">
+                                    Overall Placement Readiness
+                                </span>
+                                <div className="text-6xl font-black my-3 tracking-tight drop-shadow-lg">
+                                    {overview.overall_readiness !== undefined ? `${overview.overall_readiness}%` : '0%'}
+                                </div>
+                                <span className="inline-block px-4 py-1.5 rounded-full text-xs font-bold bg-white/25 backdrop-blur-sm mt-2 border border-white/30">
+                                    {overview.readiness_tier || 'Foundational'}
+                                </span>
                             </div>
-                            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs mt-1">
-                                {overview.readiness_tier || 'Foundational'}
-                            </span>
                         </div>
 
-                        <div className="md:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                        <div className="md:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                                     Questions Attempted
                                 </span>
-                                <span className="text-2xl font-black text-slate-900">
+                                <span className="text-3xl font-black text-slate-900 block">
                                     {summary.questions_attempted || 0}
                                 </span>
-                                <span className="text-[10px] text-slate-500 block mt-0.5">Across all rounds</span>
+                                <span className="text-xs text-slate-500 block mt-1">Across all rounds</span>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                            <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                                     Overall Accuracy
                                 </span>
-                                <span className="text-2xl font-black text-emerald-600">
+                                <span className="text-3xl font-black text-emerald-600 block">
                                     {summary.overall_accuracy !== undefined ? `${summary.overall_accuracy}%` : '0%'}
                                 </span>
-                                <span className="text-[10px] text-slate-500 block mt-0.5">MCQ + Technical</span>
+                                <span className="text-xs text-slate-500 block mt-1">MCQ + Technical</span>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                            <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                                     Coding Challenges
                                 </span>
-                                <span className="text-2xl font-black text-indigo-600">
-                                    {coding.problems_solved || 0} Solved
+                                <span className="text-3xl font-black text-indigo-600 block">
+                                    {coding.problems_solved || 0}
                                 </span>
-                                <span className="text-[10px] text-slate-500 block mt-0.5">
+                                <span className="text-xs text-slate-500 block mt-1">
                                     Best: {coding.best_score || 0}%
                                 </span>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                            <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-shadow">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
                                     Interview Average
                                 </span>
-                                <span className="text-2xl font-black text-violet-600">
+                                <span className="text-3xl font-black text-violet-600 block">
                                     {interviews.avg_score !== undefined ? `${interviews.avg_score}%` : 'N/A'}
                                 </span>
-                                <span className="text-[10px] text-slate-500 block mt-0.5">AI mock rounds</span>
+                                <span className="text-xs text-slate-500 block mt-1">AI mock rounds</span>
                             </div>
                         </div>
                     </div>
                 </section>
 
                 {/* 2. CHRONOLOGICAL PERFORMANCE TREND */}
-                <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+                <section className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-xl">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                         <div>
-                            <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                            <h2 className="text-lg font-black text-slate-900 tracking-tight">
                                 Chronological Progression Trend
                             </h2>
-                            <p className="text-xs text-slate-500">Session-by-session performance trajectory</p>
+                            <p className="text-sm text-slate-600 mt-1">Session-by-session performance trajectory</p>
                         </div>
-                        <span className="text-xs text-slate-500 font-medium">
-                            {trend.length} Historical Sessions
+                        <span className="text-xs text-slate-500 font-bold px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200">
+                            {trend.length} Sessions
                         </span>
                     </div>
 
@@ -234,12 +251,12 @@ export default function Analytics() {
                 </section>
 
                 {/* 2.5 PRACTICE HISTORY LIST */}
-                <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs mt-6">
+                <section className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-xl mt-6">
                     <div className="mb-6">
-                        <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                        <h2 className="text-lg font-black text-slate-900 tracking-tight">
                             Recent Practice History
                         </h2>
-                        <p className="text-xs text-slate-500">Detailed review of your past attempts</p>
+                        <p className="text-sm text-slate-600 mt-1">Detailed review of your past attempts</p>
                     </div>
                     
                     {trend.length > 0 ? (
@@ -286,12 +303,12 @@ export default function Analytics() {
                 </section>
 
                 {/* 3. TECHNICAL SUBJECT PERFORMANCE (OS, CN, OOPS, DBMS, DSA) */}
-                <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+                <section className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-xl">
                     <div className="mb-6">
-                        <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                        <h2 className="text-lg font-black text-slate-900 tracking-tight">
                             Core Technical Subjects Breakdown
                         </h2>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm text-slate-600 mt-1">
                             Evaluated against standard Computer Science placement subjects: OS, CN, OOPS, DBMS, and DSA
                         </p>
                     </div>
@@ -554,6 +571,7 @@ export default function Analytics() {
                             ))}
                         </div>
                     </div>
+                </div>
                 </div>
             </main>
         </StudentModeLayout>

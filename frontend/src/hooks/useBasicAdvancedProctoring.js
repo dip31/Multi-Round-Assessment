@@ -39,7 +39,7 @@ export const useBasicAdvancedProctoring = (sessionId, onViolation = null) => {
   const [isMonitoring, setIsMonitoring] = useState(false);
   const [violations, setViolations] = useState([]);
   const [riskScore, setRiskScore] = useState(0);
-  const [detectionResults, setDetectionResults] = useState({
+  const [detectionResults] = useState({
     faceCount: 0,
     faceVisible: false,
     mouthMovement: false,

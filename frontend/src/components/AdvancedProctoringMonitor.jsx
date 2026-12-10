@@ -5,11 +5,10 @@
  * with visual feedback for different violation types.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Eye, EyeOff, Mic, MicOff, Camera, CameraOff, Activity } from 'lucide-react';
 
 const AdvancedProctoringMonitor = ({ 
-  proctoringData, 
   violations = [], 
   riskScore = 0,
   detectionResults,
@@ -17,18 +16,11 @@ const AdvancedProctoringMonitor = ({
   className = ''
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [recentViolations, setRecentViolations] = useState([]);
-
-  // Update recent violations
-  useEffect(() => {
-    if (!violations || !Array.isArray(violations)) {
-      setRecentViolations([]);
-      return;
-    }
-    const sortedViolations = [...violations]
+  const recentViolations = useMemo(() => {
+    if (!violations || !Array.isArray(violations)) return [];
+    return [...violations]
       .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       .slice(0, 5);
-    setRecentViolations(sortedViolations);
   }, [violations]);
 
   // Get risk level color

@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 const RecordingManager = forwardRef(({ onRecordingComplete, isDisabled, maxSeconds = 180 }, ref) => {
   const mediaRecorderRef = useRef(null);
@@ -9,12 +9,21 @@ const RecordingManager = forwardRef(({ onRecordingComplete, isDisabled, maxSecon
   const [recording, setRecording] = useState(false);
   const [processing, setProcessing] = useState(false);
 
-  useImperativeHandle(ref, () => ({
-    startRecording,
-    stopRecording,
-  }));
+  const stopRecording = useCallback(() => {
+    clearTimeout(maxTimerRef.current);
+    try {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    } catch (e) {
+      console.error("Error stopping recording", e);
+    }
+  }, []);
 
-  async function startRecording() {
+  const startRecording = useCallback(async () => {
     if (isDisabled) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -35,38 +44,27 @@ const RecordingManager = forwardRef(({ onRecordingComplete, isDisabled, maxSecon
       mediaRecorderRef.current.start(1000);
       startTimeRef.current = Date.now();
       setRecording(true);
-      maxTimerRef.current = setTimeout(() => stopRecording(true), maxSeconds * 1000);
+      maxTimerRef.current = setTimeout(stopRecording, maxSeconds * 1000);
     } catch (err) {
       console.error("Microphone permission denied or error:", err);
-      // Fire onRecordingComplete with null? Instead, call onRecordingComplete with empty blob and 0
-      if (onRecordingComplete) {
-        // Log mic_denied via service elsewhere (hook)
-      }
     }
-  }
-
-  function stopRecording(auto = false) {
-    clearTimeout(maxTimerRef.current);
-    try {
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-        mediaRecorderRef.current.stop();
-      }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
-    } catch (e) {
-      console.error("Error stopping recording", e);
-    }
-  }
+  }, [isDisabled, maxSeconds, onRecordingComplete, stopRecording]);
 
   useEffect(() => {
     return () => {
       clearTimeout(maxTimerRef.current);
       try {
         streamRef.current?.getTracks().forEach((t) => t.stop());
-      } catch (e) {}
+      } catch {
+        // The stream may already be closed during unmount.
+      }
     };
   }, []);
+
+  useImperativeHandle(ref, () => ({
+    startRecording,
+    stopRecording,
+  }), [startRecording, stopRecording]);
 
   if (!recording) return null;
 

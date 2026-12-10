@@ -12,7 +12,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera } from '@mediapipe/camera_utils';
 import { FaceDetection, FaceDetectionResults } from '@mediapipe/face_detection';
 import { FaceMesh, FaceMeshResults } from '@mediapipe/face_mesh';
-import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';
 import { FACEMESH_FACE_OVAL, FACEMESH_LIPS, FACEMESH_LEFT_EYE, FACEMESH_RIGHT_EYE } from '@mediapipe/face_mesh';
 import api from '../services/api';
 
@@ -42,6 +41,19 @@ const CRITICAL_FACE_INDICES = toUniqueLandmarkIndices([
   ...FACEMESH_LIPS,
 ]);
 
+const getEyeCenter = (landmarks, eyeIndices) => {
+  const eyeLandmarks = eyeIndices.map(index => landmarks[index]).filter(Boolean);
+  if (eyeLandmarks.length === 0) return null;
+
+  const sumX = eyeLandmarks.reduce((sum, landmark) => sum + landmark.x, 0);
+  const sumY = eyeLandmarks.reduce((sum, landmark) => sum + landmark.y, 0);
+
+  return {
+    x: sumX / eyeLandmarks.length,
+    y: sumY / eyeLandmarks.length,
+  };
+};
+
 const toJsonSafe = (value) => {
   try {
     return JSON.parse(
@@ -52,7 +64,7 @@ const toJsonSafe = (value) => {
         return v;
       })
     );
-  } catch (_) {
+  } catch {
     return { _non_serializable: true };
   }
 };
@@ -138,8 +150,8 @@ export const useAdvancedProctoring = (sessionId, onViolation = null) => {
   const monitoringStartTimeRef = useRef(null);
   const [violations, setViolations] = useState([]);
   const [riskScore, setRiskScore] = useState(0);
-  const [cameraStream, setCameraStream] = useState(null);
-  const [audioStream, setAudioStream] = useState(null);
+  const [, setCameraStream] = useState(null);
+  const [, setAudioStream] = useState(null);
   const cameraStreamRef = useRef(null);
   const audioStreamRef = useRef(null);
   const [detectionResults, setDetectionResults] = useState({
@@ -184,7 +196,6 @@ export const useAdvancedProctoring = (sessionId, onViolation = null) => {
   const faceDetectionRef = useRef(null);
   const faceMeshRef = useRef(null);
   const audioContextRef = useRef(null);
-  const vadProcessorRef = useRef(null);
   const frameCountRef = useRef(0);
   const lastMouthStateRef = useRef({ open: false, time: 0 });
   const violationCountsRef = useRef({});
@@ -888,20 +899,6 @@ export const useAdvancedProctoring = (sessionId, onViolation = null) => {
     }
   }, [analyzeFaceVisibility, analyzeMouthMovement, analyzeEyeGaze, estimateHeadPose]);
   
-  // Helper function to get eye center
-  const getEyeCenter = (landmarks, eyeIndices) => {
-    const eyeLandmarks = eyeIndices.map(index => landmarks[index]).filter(Boolean);
-    if (eyeLandmarks.length === 0) return null;
-    
-    const sumX = eyeLandmarks.reduce((sum, landmark) => sum + landmark.x, 0);
-    const sumY = eyeLandmarks.reduce((sum, landmark) => sum + landmark.y, 0);
-    
-    return {
-      x: sumX / eyeLandmarks.length,
-      y: sumY / eyeLandmarks.length,
-    };
-  };
-  
   // Simple Voice Activity Detection (simplified implementation)
   const initializeSimpleVAD = useCallback((source) => {
     const analyser = audioContextRef.current.createAnalyser();
@@ -1194,7 +1191,7 @@ export const useAdvancedProctoring = (sessionId, onViolation = null) => {
         if (audioContextRef.current.state !== 'closed') {
           audioContextRef.current.close();
         }
-      } catch (_) {
+      } catch {
         // ignore double-close / invalid state during rapid mounts/unmounts
       }
     }

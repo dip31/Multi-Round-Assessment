@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { retellClient } from '../services/interviewService';
 import { getInterviewStatus, saveRetellTranscript } from '../services/interviewService';
@@ -64,16 +64,15 @@ const STATES = {
 export default function RetellInterviewRoom() {
     const [roomState, setRoomState] = useState(STATES.LOADING);
     const [currentQuestion, setCurrentQuestion] = useState(null);
-    const [turnNumber, setTurnNumber] = useState(0);
+    const [turnNumber] = useState(0);
     const [totalTurns] = useState(10);
-    const [difficulty, setDifficulty] = useState(null);
-    const [phase, setPhase] = useState('HR');
+    const [difficulty] = useState(null);
+    const [phase] = useState('HR');
     const [transcript, setTranscript] = useState('');
     const [recordingSeconds, setRecordingSeconds] = useState(0);
     const [toast, setToast] = useState(null);
-    const [questionScore, setQuestionScore] = useState(null);
+    const [questionScore] = useState(null);
     const [isRecording, setIsRecording] = useState(false);
-    const [liveTip, setLiveTip] = useState('');
     const [liveTranscript, setLiveTranscript] = useState([]);
     const [connectionStatus, setConnectionStatus] = useState('connecting');
     const [isAISpeaking, setIsAISpeaking] = useState(false);
@@ -94,31 +93,48 @@ export default function RetellInterviewRoom() {
     
     const proctoring = useAdvancedProctoring(proctoringSessionId, null);
     
-    const mediaRecorderRef = useRef(null);
-    const audioChunksRef = useRef([]);
-    const startTimeRef = useRef(null);
     const timerIntervalRef = useRef(null);
     const tipPollingRef = useRef(null);
     const isInitializedRef = useRef(false);
     const liveTranscriptRef = useRef([]);
 
+    const handleInterviewComplete = useCallback(async () => {
+        proctoring.stopMonitoring?.();
+        try {
+            const transcript = liveTranscriptRef.current
+                .map((utterance) => `${utterance.role === 'user' ? 'Candidate' : 'Interviewer'}: ${utterance.content}`)
+                .join('\n');
+            if (transcript) {
+                await saveRetellTranscript(interviewId, transcript);
+            }
+            await api.post(`/interview/session/${interviewId}/complete`);
+        } catch (error) {
+            console.error('Failed to persist Retell interview data:', error);
+            setToast({
+                type: 'error',
+                message: error.response?.data?.detail || 'Failed to save the interview transcript or completion status.',
+            });
+        }
+        setRoomState(STATES.COMPLETE);
+    }, [interviewId, proctoring]);
+
     // Check if interview_id exists
     useEffect(() => {
         if (!interviewId) {
             console.error('No interview_id found in localStorage');
-            setToast({
+            queueMicrotask(() => setToast({
                 type: 'error',
                 message: 'Interview session not found. Redirecting to dashboard...',
-            });
+            }));
             setTimeout(() => {
                 navigate('/dashboard');
             }, 3000);
         } else if (!retellCallId || !retellAccessToken) {
             console.error('Retell connection info not found');
-            setToast({
+            queueMicrotask(() => setToast({
                 type: 'error',
                 message: 'Retell connection info missing. Please start interview again.',
-            });
+            }));
             setTimeout(() => {
                 navigate('/dashboard');
             }, 3000);
@@ -189,7 +205,7 @@ export default function RetellInterviewRoom() {
             unsubscribeCallEnded();
             unsubscribeError();
         };
-    }, [voiceMode]);
+    }, [handleInterviewComplete, voiceMode]);
 
     // Diagnostic logging for liveTranscript React state updates
     useEffect(() => {
@@ -203,6 +219,7 @@ export default function RetellInterviewRoom() {
         
         setRoomState(STATES.CONNECTING);
         setConnectionStatus('connecting');
+        setRecordingSeconds(0);
         
         console.log('[RetellDiag] Retell init - callId:', retellCallId);
         console.log('[RetellDiag] Retell init - accessToken:', retellAccessToken ? retellAccessToken.substring(0, 20) + '...' : 'MISSING');
@@ -227,63 +244,6 @@ export default function RetellInterviewRoom() {
             setRoomState(STATES.ERROR);
         }
     }, [retellCallId, retellAccessToken, retellIceServers]);
-
-    const fetchFirstQuestion = async () => {
-        if (!interviewId) return;
-        
-        try {
-            const res = await getNextQuestion(interviewId);
-            setCurrentQuestion(res.question);
-            setTurnNumber(res.turn_number);
-            setDifficulty(res.difficulty);
-            setPhase(res.phase);
-            setTranscript('');
-            setQuestionScore(null);
-        } catch (error) {
-            console.error('Failed to fetch first question:', error);
-            setToast({
-                type: 'error',
-                message: 'Failed to load first question',
-            });
-        }
-    };
-
-    const fetchNextQuestion = async () => {
-        if (!interviewId) return;
-        
-        try {
-            const res = await getNextQuestion(interviewId);
-            setCurrentQuestion(res.question);
-            setTurnNumber(res.turn_number);
-            setDifficulty(res.difficulty);
-            setPhase(res.phase);
-            setTranscript('');
-            setQuestionScore(null);
-        } catch (error) {
-            console.error('Failed to fetch next question:', error);
-        }
-    };
-
-    // Handle interview completion
-    const handleInterviewComplete = async () => {
-        proctoring.stopMonitoring?.();
-        try {
-            const transcript = liveTranscriptRef.current
-                .map((utterance) => `${utterance.role === 'user' ? 'Candidate' : 'Interviewer'}: ${utterance.content}`)
-                .join('\n');
-            if (transcript) {
-                await saveRetellTranscript(interviewId, transcript);
-            }
-            await api.post(`/interview/session/${interviewId}/complete`);
-        } catch (error) {
-            console.error('Failed to persist Retell interview data:', error);
-            setToast({
-                type: 'error',
-                message: error.response?.data?.detail || 'Failed to save the interview transcript or completion status.',
-            });
-        }
-        setRoomState(STATES.COMPLETE);
-    };
 
     const handleViewReport = () => {
         navigate(`/interview/report/${interviewId}`);
@@ -335,7 +295,6 @@ export default function RetellInterviewRoom() {
             return;
         }
         
-        setRecordingSeconds(0);
         timerIntervalRef.current = setInterval(() => {
             setRecordingSeconds((s) => s + 1);
         }, 1000);
@@ -351,7 +310,7 @@ export default function RetellInterviewRoom() {
     // Initialize on mount — run exactly once per session
     useEffect(() => {
         if (interviewId && retellCallId && retellAccessToken) {
-            initializeRetell();
+            queueMicrotask(() => initializeRetell());
         }
         
         return () => {
@@ -360,7 +319,6 @@ export default function RetellInterviewRoom() {
             retellClient.endCall().catch(() => {});
             isInitializedRef.current = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initializeRetell, interviewId, retellCallId, retellAccessToken]);
 
     // Get phase color
@@ -384,13 +342,13 @@ export default function RetellInterviewRoom() {
     };
 
     return (
-        <div className="h-screen bg-slate-950 text-white flex flex-col overflow-hidden">
+        <div className="interview-runtime h-screen bg-slate-50 text-slate-900 flex flex-col overflow-hidden">
             {/* Top Bar */}
-            <div className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-8">
+            <div className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm">
                 {/* Logo & Connection Status */}
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">E5</span>
+                    <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+                        <span className="text-white font-bold text-xs">N</span>
                     </div>
                     <span className="font-semibold text-sm">Interview</span>
                     {/* Connection Status Indicator */}
@@ -440,7 +398,7 @@ export default function RetellInterviewRoom() {
                 {/* Left Sidebar - Proctoring (w-72) */}
                 <div className="w-72 flex flex-col gap-4 overflow-y-auto">
                     {/* Webcam */}
-                    <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900">
+                    <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
                         <ProctoringVideoDisplay 
                             videoRef={proctoring.videoRef}
                             canvasRef={proctoring.canvasRef}
@@ -450,7 +408,7 @@ export default function RetellInterviewRoom() {
                     </div>
 
                     {/* Proctoring Monitor */}
-                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                         <AdvancedProctoringMonitor 
                             violations={proctoring.violations || []}
                             riskScore={proctoring.riskScore || 0}
@@ -528,7 +486,7 @@ export default function RetellInterviewRoom() {
                 {/* Main Panel - Question & Controls */}
                 <div className="flex-1 flex flex-col justify-between overflow-hidden">
                     {/* Question Card */}
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-8 overflow-auto flex-1 mb-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-8 overflow-auto flex-1 mb-6 shadow-sm">
                         {roomState === STATES.LOADING && (
                             <div className="flex flex-col items-center justify-center h-full">
                                 <div className="w-12 h-12 border-4 border-slate-700 border-t-blue-500 rounded-full animate-spin mb-4"></div>
@@ -718,7 +676,7 @@ export default function RetellInterviewRoom() {
                     </div>
                     
                     {/* Control Panel */}
-                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-8">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
                         {roomState === STATES.LOADING && (
                             <div className="text-center">
                                 <div className="w-12 h-12 border-4 border-slate-700 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>

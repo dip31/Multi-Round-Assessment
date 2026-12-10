@@ -139,7 +139,7 @@ export default function PracticeResultDashboard() {
     
     return (
         <StudentModeLayout>
-            <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="practice-workspace max-w-7xl mx-auto px-6 py-8">
                 {/* Header */}
                 <div className="mb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                     <div>

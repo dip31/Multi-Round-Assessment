@@ -2,6 +2,7 @@ import { createElement, useState } from 'react';
 import { BarChart3, ClipboardCheck, FileSearch, LayoutDashboard, Menu, ShieldCheck, UsersRound, X } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import Logo from './Logo';
 
 const NAV_ITEMS = [
     { to: '/admin/dashboard', label: 'Analytics overview', icon: LayoutDashboard },
@@ -21,10 +22,10 @@ function Sidebar({ onNavigate }) {
     };
     return (
         <div className="flex h-full flex-col">
-            <div className="border-b border-slate-200 px-5 py-5">
+            <div className="border-b border-slate-200 px-5 py-6">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">E5</div>
-                    <div><p className="text-sm font-bold tracking-tight text-slate-950">EDI-5</p><p className="text-[11px] font-medium text-slate-500">Admin console</p></div>
+                    <Logo size="md" showText={false} />
+                    <div><p className="text-sm font-bold tracking-tight text-slate-950">NIPUNIQ</p><p className="text-[11px] font-medium text-slate-500">Admin console</p></div>
                 </div>
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Admin navigation">
@@ -46,15 +47,15 @@ export default function AdminLayout({ children }) {
     const [mobileOpen, setMobileOpen] = useState(false);
     const closeMobile = () => setMobileOpen(false);
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900">
-            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200 bg-white lg:block"><Sidebar /></aside>
+        <div className="app-canvas min-h-screen text-slate-900">
+            <aside className="fixed inset-y-0 left-0 z-40 hidden w-[18rem] border-r border-slate-200/80 bg-white lg:block"><Sidebar /></aside>
             <button type="button" onClick={() => setMobileOpen(true)} className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm lg:hidden" aria-label="Open admin navigation"><Menu size={18} /></button>
             {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={closeMobile} aria-hidden="true" />}
             <aside className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-200 bg-white shadow-xl transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`} aria-label="Admin navigation">
                 <div className="flex justify-end p-3"><button type="button" onClick={closeMobile} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close admin navigation"><X size={18} /></button></div>
                 <Sidebar onNavigate={closeMobile} />
             </aside>
-            <main className="min-h-screen lg:pl-64"><div className="mx-auto max-w-[1440px] p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">{children}</div></main>
+            <main className="admin-main min-h-screen lg:pl-[18rem]"><div className="app-content pt-20 lg:pt-10">{children}</div></main>
         </div>
     );
 }

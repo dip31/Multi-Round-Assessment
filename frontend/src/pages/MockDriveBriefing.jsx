@@ -3,10 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import StudentModeLayout from '../components/StudentModeLayout';
 import api from '../services/api';
 
-function formatRoundName(round) {
-    return round.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function formatDuration(minutes) {
     if (!minutes) return 'As configured';
     if (minutes < 60) return `${minutes} minutes`;
@@ -97,8 +93,12 @@ export default function MockDriveBriefing() {
         return (
             <StudentModeLayout>
                 <div className="mx-auto max-w-5xl px-6 py-8">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-600">
-                        Loading assessment briefing...
+                    <div className="rounded-3xl border-2 border-slate-200 bg-white p-12 text-center shadow-xl">
+                        <div className="relative w-16 h-16 mx-auto mb-5">
+                            <div className="absolute inset-0 border-4 border-indigo-200 rounded-full"></div>
+                            <div className="absolute inset-0 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        <p className="text-slate-600 font-semibold">Loading assessment briefing...</p>
                     </div>
                 </div>
             </StudentModeLayout>
@@ -109,16 +109,25 @@ export default function MockDriveBriefing() {
         return (
             <StudentModeLayout>
                 <div className="mx-auto max-w-5xl px-6 py-8">
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-700">
-                        <p className="font-semibold">Error</p>
-                        <p className="mt-1 text-sm">{error}</p>
+                    <div className="rounded-3xl border-2 border-red-200 bg-gradient-to-br from-red-50 to-rose-50 p-8 shadow-xl">
+                        <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex items-center justify-center flex-shrink-0 shadow-lg">
+                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <div className="flex-1">
+                                <p className="font-black text-lg text-slate-900 mb-1">Error Loading Briefing</p>
+                                <p className="text-sm text-slate-700">{error}</p>
+                            </div>
+                        </div>
                     </div>
                     <button
                         type="button"
                         onClick={handleReturnToDashboard}
-                        className="mt-4 rounded-lg bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                        className="mt-6 rounded-xl bg-gradient-to-r from-slate-600 to-slate-700 px-6 py-3 text-sm font-bold text-white hover:from-slate-700 hover:to-slate-800 shadow-lg transition-all"
                     >
-                        Return to Dashboard
+                        Return to Mock Drives
                     </button>
                 </div>
             </StudentModeLayout>
@@ -203,7 +212,7 @@ export default function MockDriveBriefing() {
                         You will complete {briefing.total_rounds} round{briefing.total_rounds > 1 ? 's' : ''} in the following order:
                     </p>
                     <div className="space-y-4">
-                        {briefing.rounds.map((round, idx) => (
+                        {briefing.rounds.map((round) => (
                             <div
                                 key={round.round_key}
                                 className="rounded-xl border border-slate-200 bg-slate-50 p-5"

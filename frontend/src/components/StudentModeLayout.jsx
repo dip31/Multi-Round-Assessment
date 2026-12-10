@@ -8,7 +8,7 @@ import StudentModeSidebar from './StudentModeSidebar';
 
 export default function StudentModeLayout({ children }) {
     return (
-        <div className="flex min-h-screen bg-slate-50">
+        <div className="student-app-shell app-canvas flex min-h-screen">
             <StudentModeSidebar />
             <main className="flex-1 min-w-0 overflow-x-hidden">
                 {children}

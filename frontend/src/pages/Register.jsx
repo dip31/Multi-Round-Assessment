@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import api from '../services/api';
+import Logo from '../components/Logo';
 
 export default function Register() {
     const [name, setName] = useState('');
@@ -12,7 +12,6 @@ export default function Register() {
     // Student specific fields
     const [department, setDepartment] = useState('Computer Science');
     const [graduationYear, setGraduationYear] = useState('2026');
-    const [targetRole, setTargetRole] = useState('Software Development Engineer');
 
     // Faculty specific fields
     const [facultyDesignation, setFacultyDesignation] = useState('Assistant Professor');
@@ -65,13 +64,8 @@ export default function Register() {
             {/* Top Navigation */}
             <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
                 <div className="flex justify-between items-center px-6 py-3.5 max-w-7xl mx-auto w-full">
-                    <Link to="/" className="flex items-center gap-2 group">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-sm group-hover:bg-indigo-700 transition-colors">
-                            AI
-                        </div>
-                        <span className="text-xl font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                            EDI-5
-                        </span>
+                    <Link to="/" className="group">
+                        <Logo size="sm" showText={true} className="group-hover:opacity-80 transition-opacity" />
                     </Link>
                     <Link
                         to="/login"
@@ -88,7 +82,7 @@ export default function Register() {
                     {/* Heading */}
                     <div className="mb-8 text-center">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 mb-3">
-                            EDI5 Identity & Registration
+                            NIPUNIQ Identity & Registration
                         </span>
                         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Create Your Account</h1>
                         <p className="text-sm text-slate-500">Join the placement readiness and competency platform</p>

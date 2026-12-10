@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bell, ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import Logo from './Logo';
 
 export default function Navbar({ onLogout, rightContent, position = 'fixed' }) {
     const navigate = useNavigate();
@@ -27,15 +28,14 @@ export default function Navbar({ onLogout, rightContent, position = 'fixed' }) {
     const dashboardLink = role === 'faculty' ? '/faculty/dashboard' : role === 'tpo' ? '/tpo/dashboard' : role === 'admin' ? '/admin/dashboard' : '/dashboard';
 
     return (
-        <nav className={`${navPositionClass} top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 font-['Inter'] shadow-[0_1px_0_rgba(15,23,42,0.03)]`}>
-            <div className="flex min-h-[4.25rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <nav className={`${navPositionClass} top-0 z-50 w-full border-b border-slate-200/80 bg-white/90 font-['Inter'] shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur-xl`}>
+            <div className="flex min-h-[4.75rem] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10">
                 <div className="flex min-w-0 items-center gap-4 lg:gap-8">
                     <Link to={dashboardLink} className="group flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black tracking-tight text-white shadow-sm group-hover:bg-indigo-700">E5</div>
-                        <span className="hidden text-lg font-bold tracking-tight text-slate-950 group-hover:text-indigo-600 sm:inline">EDI-5</span>
+                        <Logo size="sm" showText={true} className="group-hover:opacity-80 transition-opacity" />
                     </Link>
                     <span className="hidden rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700 sm:inline-flex">{role === 'tpo' ? 'TPO' : role}</span>
-                    <div className="hidden items-center gap-1 text-sm font-medium text-slate-500 md:flex">
+                    <div className="hidden items-center gap-1 text-xs font-bold text-slate-500 md:flex">
                         <Link to={dashboardLink} className="rounded-lg px-2.5 py-2 hover:bg-indigo-50 hover:text-indigo-700">{role === 'faculty' ? 'Faculty portal' : role === 'tpo' ? 'TPO portal' : role === 'admin' ? 'Admin console' : 'Dashboard'}</Link>
                         {role === 'student' && <><Link to="/portfolio" className="rounded-lg px-2.5 py-2 hover:bg-indigo-50 hover:text-indigo-700">Portfolio</Link><Link to="/analytics" className="rounded-lg px-2.5 py-2 hover:bg-indigo-50 hover:text-indigo-700">Analytics</Link></>}
                     </div>

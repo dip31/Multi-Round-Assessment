@@ -21,7 +21,7 @@ export default function InterviewReport() {
             try {
                 const data = await getReport(interviewId || localStorage.getItem('interview_id'));
                 setReport(data);
-            } catch (error) {
+        } catch {
                 setToast({ type: 'error', message: 'Failed to load report' });
             } finally {
                 setLoading(false);
@@ -91,7 +91,7 @@ export default function InterviewReport() {
         <div className="min-h-screen bg-slate-50">
             <Navbar />
 
-            <main className="mx-auto max-w-5xl px-6 py-12">
+            <main className="interview-report-workspace mx-auto max-w-5xl px-6 py-12">
                 {}
                 <div className="mb-12">
                     <div className="flex items-center gap-4 mb-4">

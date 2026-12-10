@@ -797,7 +797,7 @@ export function AddResearchModal({ isOpen, onClose, onSave }) {
     const [journal, setJournal] = useState('');
     const [publicationStatus, setPublicationStatus] = useState('Published');
     const [doi, setDoi] = useState('');
-    const [area, setArea] = useState('');
+    const [area] = useState('');
     const [paperUrl, setPaperUrl] = useState('');
     const [saving, setSaving] = useState(false);
 

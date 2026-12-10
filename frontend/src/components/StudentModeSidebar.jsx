@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Logo from './Logo';
 
 // Define navigation structure with modes and sub-items
 const NAV_STRUCTURE = [
@@ -26,6 +27,7 @@ const NAV_STRUCTURE = [
         ),
         subItems: [
             { label: 'Overview', href: '/practice' },
+            { label: 'Assigned Assessments', href: '/practice/assigned' },
             { label: 'MCQ', href: '/practice/mcq' },
             { label: 'Technical MCQ', href: '/practice/technical-mcq' },
             { label: 'Combined MCQ', href: '/practice/combined-mcq' },
@@ -96,7 +98,9 @@ export default function StudentModeSidebar() {
         try {
             const raw = localStorage.getItem('user');
             if (raw) return JSON.parse(raw);
-        } catch { }
+        } catch {
+            return null;
+        }
         return null;
     };
 
@@ -126,14 +130,9 @@ export default function StudentModeSidebar() {
     const SidebarContent = () => (
         <div className="flex flex-col h-full">
             {/* Brand */}
-            <div className="px-5 py-5 border-b border-slate-200">
-                <Link to="/home" className="flex items-center gap-2.5 group">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md group-hover:bg-indigo-700 transition-colors shrink-0">
-                        E5
-                    </div>
-                    <span className="text-base font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                        EDI-5
-                    </span>
+            <div className="px-5 py-6 border-b border-slate-200">
+                <Link to="/home" className="group block">
+                    <Logo size="md" showText={true} className="group-hover:opacity-80 transition-opacity" />
                 </Link>
             </div>
 
@@ -226,7 +225,7 @@ export default function StudentModeSidebar() {
         <>
             {/* Desktop sidebar */}
             <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-slate-200 h-screen sticky top-0">
-                <SidebarContent />
+                {SidebarContent()}
             </aside>
 
             {/* Mobile hamburger button */}
@@ -265,7 +264,7 @@ export default function StudentModeSidebar() {
                         </svg>
                     </button>
                 </div>
-                <SidebarContent />
+                {SidebarContent()}
             </aside>
         </>
     );

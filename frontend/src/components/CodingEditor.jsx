@@ -41,7 +41,7 @@ export default function CodingEditor({ sessionId }) {
         const started = await startRound();
         if (cancelled) return;
         setProblems(Array.isArray(started) ? started : []);
-      } catch (startError) {
+      } catch {
         try {
           const fallback = await getProblems();
           if (cancelled) return;
@@ -49,7 +49,7 @@ export default function CodingEditor({ sessionId }) {
           if (!fallback || fallback.length === 0) {
             setError('No coding problems are available right now.');
           }
-        } catch (fallbackError) {
+        } catch {
           if (cancelled) return;
           setProblems([]);
           setError('Unable to load coding problems. Please return to the dashboard and try again.');

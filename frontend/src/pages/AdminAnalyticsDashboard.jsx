@@ -81,7 +81,7 @@ export default function AdminAnalyticsDashboard() {
 
     return (
         <AdminLayout>
-            <div className="max-w-6xl mx-auto space-y-6">
+            <div className="admin-surface max-w-6xl mx-auto space-y-6">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900">Analytics Overview</h1>
                     <p className="text-slate-500 text-sm">Real-time aggregate performance data</p>

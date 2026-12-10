@@ -1,7 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import { Toast } from '../components/Toast';
-import api from '../services/api';
 import { getInterviewers, createInterviewer, updateInterviewer, deactivateInterviewer, previewVoice } from '../services/interviewService';
 
 const TABS = {
@@ -11,7 +9,6 @@ const TABS = {
 };
 
 export default function InterviewerManagement() {
-    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState(TABS.LIST);
     const [interviewers, setInterviewers] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -212,7 +209,7 @@ export default function InterviewerManagement() {
         setSelectedInterviewer(null);
     };
 
-    const validateForm = (data, isUpdate = false) => {
+    const validateForm = (data) => {
         const errors = {};
         
         if (!data.name?.trim()) errors.name = 'Name is required';
@@ -263,7 +260,7 @@ export default function InterviewerManagement() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 font-['Inter'] antialiased">
+        <div className="admin-surface min-h-screen bg-slate-50 text-slate-900 font-['Inter'] antialiased">
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
             
             <div className="min-h-screen bg-slate-50">

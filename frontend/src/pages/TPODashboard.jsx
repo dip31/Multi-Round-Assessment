@@ -6,7 +6,7 @@ import PageSkeleton from '../components/shared/PageSkeleton';
 import TPOLayout, { TPOMenuButton } from '../components/TPOLayout';
 import CompanyPatternModal from '../components/CompanyPatternModal';
 import { buildPlacementIntelligence, placementIntelligenceUnavailable } from '../utils/placementIntelligence';
-import { candidateEligibility, summarizeEligibility } from '../utils/candidateEligibility';
+import { summarizeEligibility } from '../utils/candidateEligibility';
 import { Users, X, UserPlus, Download, Building2, CalendarX, TriangleAlert, ArrowRight, TrendingUp } from 'lucide-react';
 import { CartesianGrid, XAxis, YAxis, Tooltip, Legend, BarChart, LineChart, Line, ResponsiveContainer } from 'recharts';
 
@@ -139,7 +139,7 @@ export default function TPODashboard() {
                 stats: !statsRes.attentionUnavailable && Boolean(statsRes.data),
                 readiness: !readinessRes.attentionUnavailable && Boolean(readinessRes.data),
             });
-        } catch (err) {
+        } catch {
             setAttentionAvailability({ students: false, drives: false, rosters: false, stats: false, readiness: false });
             setToast({ type: 'error', message: 'Failed to load TPO dashboard data' });
         } finally {
@@ -236,15 +236,11 @@ export default function TPODashboard() {
             const metaCsv = `generated_at,${csvEscape(ts)}\r\nsource,${csvEscape('/profile/cohort/students')}\r\nscope,${csvEscape('complete authorized cohort — endpoint returns all students visible to this role; no server-side pagination')}\r\nrecord_count,${csvEscape(list.length)}\r\n`;
             downloadBlob('\uFEFF' + metaCsv + toCsv(headers, rows), `tpo-cohort-${ts.slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
             setToast({ type: 'success', message: `Exported ${list.length} candidate records.` });
-        } catch (err) {
+        } catch {
             setToast({ type: 'error', message: 'Export failed — could not fetch authorized candidate records.' });
         } finally {
             setExporting(false);
         }
-    };
-
-    const notifyUnavailable = (feature, reason) => {
-        setToast({ type: 'info', message: `${feature} is unavailable — ${reason}` });
     };
 
     const eligibilitySummary = summarizeEligibility(students, { minimumCgpa: 7, maximumBacklogs: 0 });
@@ -270,12 +266,6 @@ export default function TPODashboard() {
     const benchmarkLabel = attentionAvailability?.stats && typeof cohortStats?.avg_overall_score === 'number'
         ? `${cohortStats.avg_overall_score.toFixed(1)}%`
         : '—';
-    const eligibilityForDrive = (student, drive) => candidateEligibility(student, {
-        minimumCgpa: drive.minimum_cgpa,
-        maximumBacklogs: drive.maximum_backlogs,
-        eligibleBranches: drive.eligible_branches,
-    });
-
     const pipelineDrives = drives
         .filter((d) => d.status !== 'completed')
         .sort((a, b) => {
@@ -301,8 +291,20 @@ export default function TPODashboard() {
 
             {/* Main content */}
                 <main
-                    className="pt-8 pb-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full"
+                    className="tpo-dashboard app-content max-w-7xl mx-auto w-full"
                 >
+                <section className="tpo-command-center" aria-labelledby="tpo-command-title">
+                    <div>
+                        <span className="app-eyebrow">Placement operations</span>
+                        <h1 id="tpo-command-title">See the hiring pipeline before the next drive.</h1>
+                        <p>Use live cohort readiness, drive activity, and eligibility evidence to focus your next placement decision.</p>
+                    </div>
+                    <div className="tpo-command-metrics">
+                        <span><strong>{attentionAvailability?.students ? eligibilitySummary.eligible : '—'}</strong> eligible candidates</span>
+                        <span><strong>{pipelineDrives.length}</strong> active pipeline drives</span>
+                        <span><strong>{completedDriveCount}</strong> completed drives</span>
+                    </div>
+                </section>
                 {/* Header Banner */}
                 <div className="glass-card rounded-3xl p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                     <div>

@@ -76,8 +76,8 @@ function FullPageState({ title, message, action }) {
 function FacultySidebar({ active, onSelect, mobile = false }) {
   return <>
     {!mobile && <div className="flex h-[72px] items-center gap-3 border-b border-slate-200 px-3">
-      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">E5</span>
-      <span className="w-0 overflow-hidden whitespace-nowrap text-xl font-bold tracking-tight text-slate-900 opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">EDI-5</span>
+      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black text-white shadow-sm">N</span>
+      <span className="w-0 overflow-hidden whitespace-nowrap text-xl font-bold tracking-tight text-slate-900 opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">NIPUNIQ</span>
     </div>}
     <nav aria-label="Faculty dashboard sections" className={mobile ? 'flex gap-2 overflow-x-auto pb-1' : 'space-y-1 px-2 py-5'}>
       {NAV_ITEMS.map(({ id, label, icon }) => <button key={id} type="button" aria-label={label} title={mobile ? undefined : label} aria-current={active === id ? 'page' : undefined} onClick={() => onSelect(id)} className={`flex shrink-0 items-center gap-3 rounded-xl text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${mobile ? 'px-3 py-2.5' : 'h-14 w-full px-3'} ${active === id ? 'bg-sky-100 text-sky-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}>{createElement(icon, { 'aria-hidden': true, className: 'h-5 w-5 shrink-0 text-sky-600' })}<span className={mobile ? '' : 'w-0 overflow-hidden opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100'}>{label}</span></button>)}
@@ -286,7 +286,7 @@ export default function FacultyDashboard() {
       try {
         const value = await request();
         if (active) setter({ loading: false, error: null, ...select(value) });
-      } catch (error) {
+      } catch {
         if (active) setter({ loading: false, error: 'This authorized data source is unavailable.', ...(setter === setInsightsRoster ? { students: [], count: null } : setter === setInsightsPractice ? { rows: [] } : { details: [] }) });
       }
     };
@@ -419,31 +419,6 @@ export default function FacultyDashboard() {
   const displayTitle = facultyUser?.name || 'Faculty member';
   const authorizedDepartment = facultyUser?.faculty_profile?.department || null;
   const improvementTrendPoints = normalizeFacultyImprovementTrend(improvementTrend.data);
-
-  const competencyMetrics = useMemo(() => {
-    const competenciesByName = new Map();
-    for (const student of insightsRoster.students) {
-      const studentId = student.user_id;
-      const seenForStudent = new Set();
-      for (const competency of student.competency_result?.competencies || []) {
-        if (competency.status !== 'assessed' || !Number.isFinite(competency.score) || competency.score < 0 || competency.score > 100 || !(competency.evidence_count > 0)) continue;
-        const name = typeof competency.name === 'string' ? competency.name.trim() : '';
-        if (!name || seenForStudent.has(name)) continue;
-        seenForStudent.add(name);
-        const entry = competenciesByName.get(name) || { total: 0, students: new Set(), evidenceCount: 0 };
-        entry.total += competency.score;
-        entry.students.add(studentId);
-        entry.evidenceCount += competency.evidence_count;
-        competenciesByName.set(name, entry);
-      }
-    }
-    return [...competenciesByName.entries()].map(([name, value]) => ({
-      name,
-      percentage: value.total / value.students.size,
-      studentCount: value.students.size,
-      evidenceCount: value.evidenceCount,
-    })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [insightsRoster.students]);
 
   const practiceMetrics = useMemo(() => {
     const rows = insightsPractice.rows.filter((row) => row.assessment_source === 'independent_practice');
@@ -587,11 +562,6 @@ export default function FacultyDashboard() {
   },
     [practiceMetrics, practiceAssessmentMetrics],
   );
-
-  const scoreComparisons = [
-    { label: 'Student Practice', result: practiceMetrics, source: insightsPractice },
-    { label: 'Faculty Practice Assessment', result: practiceAssessmentMetrics, source: insightsAssessments },
-  ];
 
   const renderDashboard = () => <>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -763,7 +733,7 @@ export default function FacultyDashboard() {
 
   const renderDrives = () => <FacultyPracticeAssessmentWorkspace />;
 
-  return <div className="min-h-screen bg-slate-50 text-slate-900">
+  return <div className="faculty-dashboard app-canvas min-h-screen text-slate-900">
     <Navbar position="sticky" />
     <div className="w-full px-0 py-5">
       <div className="mb-4 px-4 sm:px-6 lg:hidden"><FacultySidebar active={activeSection} onSelect={selectSection} mobile /></div>
@@ -771,6 +741,19 @@ export default function FacultyDashboard() {
         <aside className="relative z-30 hidden w-64 lg:block"><div className="group sticky top-16 h-[calc(100vh-4rem)] w-16 overflow-hidden border-r border-slate-200 bg-[#f8fbff] transition-[width] duration-200 hover:w-64 focus-within:w-64"><FacultySidebar active={activeSection} onSelect={selectSection} /></div></aside>
         <main className="min-w-0 w-full max-w-[1600px] justify-self-center px-4 sm:px-6 lg:pl-10 lg:pr-[264px] xl:pl-12 xl:pr-[272px]">
           {activeSection === 'dashboard' ? (
+          <>
+          <section className="faculty-command-center" aria-labelledby="faculty-command-title">
+            <div>
+              <span className="app-eyebrow">Faculty signal</span>
+              <h1 id="faculty-command-title">Turn cohort activity into the next intervention.</h1>
+              <p>{authorizedDepartment || 'Your authorized department'} · {displayTitle}. Review completion, participation, and students needing support from one workspace.</p>
+            </div>
+            <div className="faculty-command-metrics">
+              <span><strong>{summary ? summary.authorized_students : '—'}</strong> authorized students</span>
+              <span><strong>{Number.isFinite(completion) ? `${completion}%` : '—'}</strong> latest completion</span>
+              <span><strong>{studentsNeedingProgress.length}</strong> need follow-up</span>
+            </div>
+          </section>
           <header className="mb-5 flex flex-col gap-5 rounded-2xl border border-white/80 bg-gradient-to-br from-white/90 via-white/70 to-indigo-50/70 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl sm:p-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">FACULTY WORKSPACE · {authorizedDepartment ? authorizedDepartment.toLocaleUpperCase() : facultyUser?.role === 'admin' ? 'ALL DEPARTMENTS' : 'DEPARTMENT UNAVAILABLE'}</p>
@@ -783,6 +766,7 @@ export default function FacultyDashboard() {
               <button type="button" aria-label="Refresh faculty dashboard data" onClick={() => { if (profileError) loadProfile(); else loadRoster(); }} disabled={loadingProfile || loadingRoster} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"><RefreshCw className={`h-4 w-4 ${loadingRoster || loadingProfile ? 'animate-spin' : ''}`} /><span>Refresh</span></button>
             </div>
           </header>
+          </>
           ) : (
             <header className="mb-5 rounded-2xl border border-white/80 bg-gradient-to-br from-white/90 via-white/70 to-indigo-50/70 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl sm:p-6">
               <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{currentNav.label}</h1>

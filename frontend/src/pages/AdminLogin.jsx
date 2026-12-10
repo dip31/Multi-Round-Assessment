@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Toast } from '../components/Toast';
+import Logo from '../components/Logo';
 
 const parseJwt = (token) => {
   try {
     return JSON.parse(atob(token.split('.')[1]));
-  } catch (e) {
+        } catch {
     return null;
   }
 };
@@ -56,8 +57,8 @@ export default function AdminLogin() {
             
             <div className="w-full max-w-md bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700">
                 <div className="flex flex-col items-center mb-8">
-                    <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center mb-4">
-                        <div className="w-6 h-6 bg-white rounded-md"></div>
+                    <div className="mb-4">
+                        <Logo size="lg" showText={false} />
                     </div>
                     <h2 className="text-2xl font-bold text-white">Admin Portal</h2>
                     <p className="text-slate-400 text-sm mt-1">Authorized personnel only</p>

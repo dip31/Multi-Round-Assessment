@@ -50,152 +50,189 @@ export default function Home() {
     if (loading) {
         return (
             <StudentModeLayout>
-                <div className="flex items-center justify-center min-h-screen">
+                <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 flex items-center justify-center">
                     <div className="text-center">
-                        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                        <p className="text-sm text-slate-600">Loading...</p>
+                        <div className="relative w-20 h-20 mx-auto mb-6">
+                            <div className="absolute inset-0 border-4 border-indigo-200 rounded-full"></div>
+                            <div className="absolute inset-0 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900 mb-2">Loading Workspace</h3>
+                        <p className="text-slate-500 text-sm">Setting up your dashboard...</p>
                     </div>
                 </div>
             </StudentModeLayout>
         );
     }
 
+    const metrics = [
+        { label: 'Overall score', value: `${overallScore}%`, note: 'Latest platform score', tone: 'indigo' },
+        { label: 'Percentile', value: percentile !== null && percentile !== undefined ? `${percentile}th` : 'N/A', note: 'Compared with peers', tone: 'violet' },
+        { label: 'Academic record', value: Number(cgpa).toFixed(2), note: 'Current CGPA', tone: 'emerald' },
+        { label: 'Resume library', value: resumes.length, note: `CV${resumes.length === 1 ? '' : 's'} available`, tone: 'sky' },
+    ];
+
+    const journeys = [
+        { title: 'Practice room', description: 'Build momentum with MCQs, coding, technical questions, and interviews.', action: 'Open practice', href: '/practice', tone: 'indigo', icon: '↗' },
+        { title: 'Portfolio studio', description: 'Keep your profile, resumes, projects, and skills ready for review.', action: 'Open portfolio', href: '/portfolio', tone: 'emerald', icon: '↗' },
+        { title: 'Mock drives', description: 'Prepare for structured recruitment flows and assessment rounds.', action: 'View drives', href: '/mock-drive', tone: 'violet', icon: '↗' },
+    ];
+
     return (
         <StudentModeLayout>
-            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-                {/* Welcome Header */}
-                <div className="edi-card mb-8 rounded-3xl p-6 sm:p-8">
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
-                        {getGreeting()}, <span className="text-indigo-600">{displayName}</span>
-                    </h1>
-                    <p className="text-slate-600 text-sm">
-                        Welcome to EDI-5 — your comprehensive placement preparation platform
-                    </p>
-                </div>
-
-                {/* Quick Stats */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                    <div className="edi-card rounded-2xl p-5">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Overall Score</span>
-                            <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                </svg>
-                            </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-indigo-600">{overallScore}%</span>
-                        </div>
-                    </div>
-
-                    <div className="edi-card rounded-2xl p-5">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Percentile</span>
-                            <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center font-bold text-sm">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                </svg>
-                            </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            {percentile !== null && percentile !== undefined ? (
-                                <span className="text-3xl font-black text-violet-600">{percentile}th</span>
-                            ) : (
-                                <span className="text-xl font-bold text-slate-700">N/A</span>
-                            )}
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+                <div className="max-w-7xl mx-auto px-6 py-8">
+                    
+                    {/* Light Gradient Hero Header */}
+                    <div className="mb-10 relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-indigo-50/50 to-violet-50/30 border-2 border-slate-200 p-8 shadow-xl">
+                        <div className="relative z-10">
+                            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-6">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-indigo-500/30">
+                                        {displayName.charAt(0).toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">Candidate Workspace</p>
+                                        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                                            {getGreeting()}, <span className="text-indigo-600">{displayName}</span>
+                                        </h1>
+                                    </div>
+                                </div>
+                                <button 
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-sm font-bold text-slate-700 shadow-md transition-all hover:shadow-lg" 
+                                    type="button" 
+                                    onClick={() => navigate('/profile')}
+                                >
+                                    <span>View Profile</span>
+                                    <span aria-hidden="true">→</span>
+                                </button>
+                            </div>
+                            <p className="text-slate-700 text-base max-w-3xl leading-relaxed font-medium">
+                                One place to sharpen your skills, prove your progress, and get ready for the next opportunity.
+                            </p>
                         </div>
                     </div>
 
-                    <div className="edi-card rounded-2xl p-5">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">CGPA</span>
-                            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                </svg>
-                            </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-slate-900">{cgpa.toFixed(2)}</span>
+                    {/* Your Next Move Section - Light Theme */}
+                    <div className="mb-10 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-8 shadow-2xl">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent"></div>
+                        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                            <div className="max-w-2xl">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm text-white border border-white/30 mb-4">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    Your Next Move
+                                </div>
+                                <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-3">
+                                    Turn preparation into proof.
+                                </h2>
+                                <p className="text-white/90 text-base leading-relaxed mb-6">
+                                    Use your practice, portfolio, and mock-drive spaces to keep every placement signal moving forward.
+                                </p>
+                                <button 
+                                    type="button" 
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 font-bold text-sm shadow-lg transition-all hover:shadow-xl" 
+                                    onClick={() => navigate('/practice')}
+                                >
+                                    Continue Practicing
+                                    <span aria-hidden="true">↗</span>
+                                </button>
+                            </div>
+                            <div className="hidden md:flex items-center justify-center">
+                                <div className="w-24 h-24 rounded-2xl border-2 border-white/30 flex items-center justify-center backdrop-blur-sm bg-white/10">
+                                    <span className="text-5xl font-black text-white">N</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="edi-card rounded-2xl p-5">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Portfolio</span>
-                            <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                                </svg>
-                            </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-black text-slate-900">{resumes.length}</span>
-                            <span className="text-xs text-slate-600 font-medium">CV{resumes.length !== 1 ? 's' : ''}</span>
-                        </div>
+                    {/* Metrics Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+                        {metrics.map((metric) => (
+                            <div 
+                                key={metric.label}
+                                className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 border-2 border-slate-200/70 hover:shadow-lg transition-all"
+                            >
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{metric.label}</span>
+                                    <span className={`w-2 h-2 rounded-full ${
+                                        metric.tone === 'indigo' ? 'bg-indigo-600' :
+                                        metric.tone === 'violet' ? 'bg-violet-600' :
+                                        metric.tone === 'emerald' ? 'bg-emerald-600' :
+                                        'bg-sky-600'
+                                    }`}></span>
+                                </div>
+                                <strong className="text-3xl font-black text-slate-900 block">{metric.value}</strong>
+                                <small className="text-xs text-slate-500 mt-1 block">{metric.note}</small>
+                            </div>
+                        ))}
                     </div>
-                </div>
 
-                {/* Mode Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {/* Practice Card */}
-                    <div 
-                        onClick={() => navigate('/practice')}
-                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-indigo-200 p-6 transition-all group hover:border-indigo-400"
-                    >
-                        <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-4 group-hover:scale-110 transition-transform">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                            </svg>
+                    {/* Section Header */}
+                    <div className="flex items-end justify-between mb-6">
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">Your Preparation Path</p>
+                            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Choose where to focus next</h2>
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Practice</h3>
-                        <p className="text-sm text-slate-600 mb-4">
-                            Practice MCQ, technical questions, coding, and interviews independently
-                        </p>
-                        <button className="w-full py-2 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-all">
-                            Start Practicing →
+                        <button 
+                            type="button" 
+                            className="hidden sm:inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors" 
+                            onClick={() => navigate('/analytics')}
+                        >
+                            View Analytics
+                            <span aria-hidden="true">→</span>
                         </button>
                     </div>
 
-                    {/* Portfolio Card */}
-                    <div 
-                        onClick={() => navigate('/portfolio')}
-                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-emerald-200 p-6 transition-all group hover:border-emerald-400"
-                    >
-                        <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mb-4 group-hover:scale-110 transition-transform">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                            </svg>
-                        </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Portfolio</h3>
-                        <p className="text-sm text-slate-600 mb-4">
-                            Build and verify your profile, resume, projects, and skills
-                        </p>
-                        <button className="w-full py-2 px-4 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all">
-                            Manage Portfolio →
-                        </button>
+                    {/* Journey Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                        {journeys.map((journey, index) => (
+                            <article 
+                                key={journey.title}
+                                className="bg-white border-2 border-slate-200 hover:border-indigo-300 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 relative"
+                            >
+                                <div className="absolute top-6 right-6 text-xs font-black text-slate-200">
+                                    0{index + 1}
+                                </div>
+                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 shadow-lg ${
+                                    journey.tone === 'indigo' ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-indigo-500/30' :
+                                    journey.tone === 'emerald' ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/30' :
+                                    'bg-gradient-to-br from-violet-500 to-violet-600 shadow-violet-500/30'
+                                }`}>
+                                    <span className="text-2xl text-white">{journey.icon}</span>
+                                </div>
+                                <h3 className="text-xl font-black text-slate-900 mb-3">{journey.title}</h3>
+                                <p className="text-sm text-slate-600 leading-relaxed mb-6">{journey.description}</p>
+                                <button 
+                                    type="button" 
+                                    onClick={() => navigate(journey.href)}
+                                    className={`inline-flex items-center gap-2 text-sm font-bold transition-colors ${
+                                        journey.tone === 'indigo' ? 'text-indigo-600 hover:text-indigo-700' :
+                                        journey.tone === 'emerald' ? 'text-emerald-600 hover:text-emerald-700' :
+                                        'text-violet-600 hover:text-violet-700'
+                                    }`}
+                                >
+                                    {journey.action}
+                                    <span aria-hidden="true">→</span>
+                                </button>
+                            </article>
+                        ))}
                     </div>
 
-                    {/* Mock Drive Card */}
-                    <div 
-                        onClick={() => navigate('/mock-drive')}
-                        className="edi-card edi-card-interactive cursor-pointer rounded-2xl border-2 border-violet-200 p-6 transition-all group hover:border-violet-400"
-                    >
-                        <div className="w-12 h-12 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 mb-4 group-hover:scale-110 transition-transform">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                    d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            </svg>
+                    {/* Footer Note */}
+                    <div className="rounded-2xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 border-2 border-indigo-200 p-6 flex flex-col md:flex-row md:items-center gap-4 shadow-lg">
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+                            <span className="text-xl">✦</span>
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Mock Drive</h3>
-                        <p className="text-sm text-slate-600 mb-4">
-                            Simulate real recruitment drives with structured assessments
-                        </p>
-                        <button className="w-full py-2 px-4 rounded-xl text-sm font-bold bg-violet-600 hover:bg-violet-700 text-white transition-all">
-                            Explore Drives →
+                        <div className="flex-1">
+                            <strong className="text-sm font-black text-slate-900 block mb-1">Keep your profile current</strong>
+                            <p className="text-xs text-slate-700 leading-relaxed">Your latest resume and academic details help NIPUNIQ present a clearer picture of your readiness.</p>
+                        </div>
+                        <button 
+                            type="button" 
+                            onClick={() => navigate('/portfolio/profile')}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold text-sm shadow-lg transition-all whitespace-nowrap"
+                        >
+                            Review Profile
+                            <span aria-hidden="true">→</span>
                         </button>
                     </div>
                 </div>

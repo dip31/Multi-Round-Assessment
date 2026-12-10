@@ -20,12 +20,11 @@ import {
     assessmentCoverageKpi as assessmentCoverageKpiValue,
     candidatesNeedingAssessmentKpi,
     scoringFollowupKpi as scoringFollowupKpiValue,
-    recommendedActions,
 } from '../utils/readinessFormatting';
 import {
     toDepartmentBars, visibleDrives, sortDriveRowsAlphabetically,
     toStatusSlices, toParticipationPoints, toEvidenceCoverageRows,
-    toAssessmentEvidenceSummary, toEvidenceGaps, toAptitudePerformance,
+    toAssessmentEvidenceSummary,
     safeAssessmentLabel,
 } from '../utils/readinessCharts';
 import { codingSkillGapPresentation } from '../utils/competencyGapDemoData';
@@ -220,7 +219,7 @@ export default function TPOReadinessPage() {
     // Chart-ready datasets derived from the live API payload (never fabricated).
     const deptBars = useMemo(() => toDepartmentBars(byDepartment), [byDepartment]);
 
-    // Assessment-evidence datasets (Section 2, EDI5). Every value is derived
+    // Assessment-evidence datasets (Section 2, NIPUNIQ). Every value is derived
     // from the persisted `assessment_performance` block — nothing is invented.
     const assessment = data?.assessment_performance;
     const evidenceSummary = useMemo(
@@ -231,8 +230,6 @@ export default function TPOReadinessPage() {
         () => toEvidenceCoverageRows(assessment),
         [assessment],
     );
-    const evidenceGaps = useMemo(() => toEvidenceGaps(assessment), [assessment]);
-    const aptitude = useMemo(() => toAptitudePerformance(assessment), [assessment]);
     // topics removed - replaced by Aptitude Assessment Insights
     const statusRows = useMemo(
         () => evidenceRows.filter((row) => row.type !== 'aptitude'),
@@ -261,10 +258,6 @@ export default function TPOReadinessPage() {
     );
 
     // Recommended Actions: every entry is backed by a live counter.
-    const recommendedActionList = useMemo(
-        () => recommendedActions(coverage, evidenceSummary, assessment),
-        [coverage, evidenceSummary, assessment],
-    );
 
     // This isolated display-only fallback decorates copied rows for this table.
     // The API payload remains authoritative for every other dashboard section.
@@ -289,7 +282,7 @@ export default function TPOReadinessPage() {
         <TPOLayout>
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <main className="tpo-surface max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* ── Page header ─────────────────────────────────────── */}
                 <div className="glass-card rounded-3xl p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                     <div className="min-w-0">

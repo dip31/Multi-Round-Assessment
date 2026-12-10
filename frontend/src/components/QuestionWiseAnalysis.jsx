@@ -1,31 +1,9 @@
 import React, { useState } from 'react';
 
-// Question-wise Analysis Component for EDI5 scored interviews
+// Question-wise Analysis Component for NIPUNIQ scored interviews
 const QuestionWiseAnalysis = ({ analysis }) => {
     if (!analysis || !analysis.questions || analysis.questions.length === 0) return null;
     
-    const getScoreColor = (score) => {
-        if (score >= 7) return 'text-green-600 border-green-300 bg-green-50';
-        if (score >= 4) return 'text-amber-600 border-amber-300 bg-amber-50';
-        return 'text-red-600 border-red-300 bg-red-50';
-    };
-    
-    const getScoreBarColor = (score) => {
-        if (score >= 7) return 'bg-green-500';
-        if (score >= 4) return 'bg-amber-500';
-        return 'bg-red-500';
-    };
-    
-    const getDepthColor = (depth) => {
-        switch (depth) {
-            case 'Expert': return 'text-purple-600 bg-purple-50 border-purple-200';
-            case 'Strong': return 'text-blue-600 bg-blue-50 border-blue-200';
-            case 'Good': return 'text-green-600 bg-green-50 border-green-200';
-            case 'Basic': return 'text-amber-600 bg-amber-50 border-amber-200';
-            default: return 'text-slate-600 bg-slate-50 border-slate-200';
-        }
-    };
-
     return (
         <section className="mb-8 rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
             <div className="flex items-center gap-3 mb-4">
@@ -206,8 +184,6 @@ const QuestionAnalysisCard = ({ question, index }) => {
             default: return 'text-slate-600 bg-slate-50 border-slate-200';
         }
     };
-    
-    const scorePercent = Math.round((question.score / (question.max_score || 10)) * 100);
     
     return (
         <div className="group">

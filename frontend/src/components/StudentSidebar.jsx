@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Logo from './Logo';
 
 const NAV_ITEMS = [
     {
@@ -43,7 +44,9 @@ export default function StudentSidebar() {
         try {
             const raw = localStorage.getItem('user');
             if (raw) return JSON.parse(raw);
-        } catch { }
+        } catch {
+            return null;
+        }
         return null;
     };
 
@@ -60,14 +63,9 @@ export default function StudentSidebar() {
     const SidebarContent = () => (
         <div className="flex flex-col h-full">
             {/* Brand */}
-            <div className="px-5 py-5 border-b border-slate-200">
-                <Link to="/dashboard" className="flex items-center gap-2.5 group">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-md group-hover:bg-indigo-700 transition-colors shrink-0">
-                        E5
-                    </div>
-                    <span className="text-base font-bold tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                        EDI-5
-                    </span>
+            <div className="px-5 py-6 border-b border-slate-200">
+                <Link to="/dashboard" className="group block">
+                    <Logo size="md" showText={true} className="group-hover:opacity-80 transition-opacity" />
                 </Link>
             </div>
 
@@ -128,8 +126,8 @@ export default function StudentSidebar() {
     return (
         <>
             {/* Desktop sidebar */}
-            <aside className="hidden lg:flex flex-col w-56 shrink-0 bg-white border-r border-slate-200 h-screen sticky top-0">
-                <SidebarContent />
+            <aside className="hidden lg:flex h-screen w-[18rem] shrink-0 flex-col border-r border-slate-200/80 bg-white sticky top-0">
+                {SidebarContent()}
             </aside>
 
             {/* Mobile hamburger button */}
@@ -168,7 +166,7 @@ export default function StudentSidebar() {
                         </svg>
                     </button>
                 </div>
-                <SidebarContent />
+                {SidebarContent()}
             </aside>
         </>
     );

@@ -60,7 +60,7 @@ export default function AdminCandidateReports() {
 
     return (
         <AdminLayout>
-            <div className="max-w-6xl mx-auto space-y-6">
+            <div className="admin-surface max-w-6xl mx-auto space-y-6">
                 <div className="flex justify-between items-end">
                     <div>
                         <h1 className="text-2xl font-bold text-slate-900">Candidate Reports</h1>

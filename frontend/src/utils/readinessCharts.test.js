@@ -233,7 +233,7 @@ test('toStatusSlices never invents a slice for a status that does not exist', ()
     assert.equal(toStatusSlices({ rows: [{ status: 'active', drives: '2', pct: 'x' }] })[0].pct, 0);
 });
 
-// ── Assessment evidence helpers (Section 2, EDI5) ─────────────────────
+// ── Assessment evidence helpers (Section 2, NIPUNIQ) ─────────────────────
 
 const ASSESSMENT_FIXTURE = {
     summary: {
@@ -492,7 +492,7 @@ test('the page renders the assessment evidence sections and exports them', () =>
     assert.match(pageSource, /data-testid="assessment-coverage"/);
     assert.match(pageSource, /data-testid="aptitude-performance"/);
     // The old aptitude topic table (data-testid="topic-performance") was intentionally
-    // replaced by the Aptitude Assessment Insights panel in EDI5. Assert the new panel.
+    // replaced by the Aptitude Assessment Insights panel in NIPUNIQ. Assert the new panel.
     assert.match(pageSource, /data-testid="aptitude-assessment-insights"/);
     assert.match(pageSource, /data-testid="assessment-type-status"/);
     assert.match(pageSource, /data-testid="evidence-gaps"/);

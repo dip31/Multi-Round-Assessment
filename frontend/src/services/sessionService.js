@@ -32,10 +32,14 @@ export const startFreshSession = async () => {
     return response.data;
 };
 
-export const startPractice = async (roundType, practiceType = null) => {
+export const startPractice = async (roundType, practiceType = null, assignmentId = null, assessmentRoundId = null) => {
     const payload = { round_type: roundType };
     if (practiceType) {
         payload.practice_type = practiceType;
+    }
+    if (assignmentId && assessmentRoundId) {
+        payload.assignment_id = assignmentId;
+        payload.assessment_round_id = assessmentRoundId;
     }
     const response = await api.post('/practice/start', payload);
     return response.data;

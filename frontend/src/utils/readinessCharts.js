@@ -221,7 +221,7 @@ export function toParticipationPoints(points) {
   return out;
 }
 
-// ── Assessment evidence (Section 2, EDI5) ──────────────────────────────
+// ── Assessment evidence (Section 2, NIPUNIQ) ──────────────────────────────
 //
 // These helpers turn the `assessment_performance` block of the readiness
 // payload into honest, denominator-carrying rows. A completed round without a

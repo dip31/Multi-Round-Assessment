@@ -443,7 +443,7 @@ export default function TPOMockDrivesPage() {
         <TPOLayout>
             {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
-            <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
+            <main className="tpo-surface max-w-7xl mx-auto px-6 py-10 space-y-10">
 
                 {/* â”€â”€ 1. HEADER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
                 <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">

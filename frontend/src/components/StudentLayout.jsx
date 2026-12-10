@@ -13,9 +13,9 @@ import StudentSidebar from './StudentSidebar';
 
 export default function StudentLayout({ children }) {
     return (
-        <div className="flex min-h-screen bg-slate-50">
+        <div className="app-canvas flex min-h-screen">
             <StudentSidebar />
-            <main className="flex-1 min-w-0 overflow-x-hidden">
+            <main className="min-w-0 flex-1 overflow-x-hidden">
                 {children}
             </main>
         </div>

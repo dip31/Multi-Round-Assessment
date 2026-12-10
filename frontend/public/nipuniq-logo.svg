@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Letter N outline with network/graph design -->
+  <g transform="translate(20, 20)">
+    <!-- Main N structure - left vertical stroke -->
+    <rect x="0" y="0" width="50" height="360" fill="#1e293b" rx="4"/>
+    
+    <!-- N - diagonal stroke -->
+    <polygon points="50,0 240,360 290,360 100,0" fill="#1e293b"/>
+    
+    <!-- N - right vertical stroke -->
+    <rect x="240" y="0" width="50" height="360" fill="#1e293b" rx="4"/>
+    
+    <!-- Top right corner small square -->
+    <rect x="300" y="0" width="60" height="60" fill="#1e293b" rx="4"/>
+    <rect x="315" y="15" width="30" height="30" fill="white" rx="2"/>
+    
+    <!-- Network connections and nodes -->
+    
+    <!-- Blue line (top left diagonal) -->
+    <line x1="70" y1="70" x2="140" y2="120" stroke="#3b82f6" stroke-width="10" stroke-linecap="round"/>
+    
+    <!-- Bottom blue line -->
+    <line x1="70" y1="260" x2="140" y2="120" stroke="#3b82f6" stroke-width="10" stroke-linecap="round"/>
+    
+    <!-- Blue nodes -->
+    <circle cx="70" cy="260" r="24" fill="#3b82f6"/>
+    <circle cx="140" cy="120" r="26" fill="#1e293b"/>
+    <circle cx="70" cy="330" r="26" fill="#1e293b"/>
+    
+    <!-- Teal/cyan lines (right side) -->
+    <line x1="280" y1="330" x2="330" y2="220" stroke="#14b8a6" stroke-width="10" stroke-linecap="round"/>
+    <line x1="330" y1="70" x2="330" y2="220" stroke="#1e293b" stroke-width="8" stroke-dasharray="12,12"/>
+    
+    <!-- Teal nodes -->
+    <circle cx="330" cy="220" r="24" fill="#14b8a6"/>
+    <circle cx="280" cy="330" r="26" fill="#1e293b"/>
+    <circle cx="330" cy="70" r="26" fill="#1e293b"/>
+    
+    <!-- Checkmark inside N (more prominent) -->
+    <path d="M 130 170 L 165 220 L 230 120" 
+          fill="none" stroke="#1e293b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Face profile outline on right side of N (simplified) -->
+    <path d="M 280 150 Q 300 130 300 110 Q 300 90 310 80 Q 320 70 335 70" 
+          fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 290 160 Q 295 180 300 195 Q 305 210 300 225 Q 295 235 285 240" 
+          fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

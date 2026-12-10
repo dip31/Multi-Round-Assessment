@@ -2,6 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 
+const getRoundRoute = (roundKey) => {
+    const routes = {
+        aptitude: '/aptitude',
+        coding: '/coding',
+        technical_interview: '/interview/retell',
+        hr_interview: '/interview/retell',
+    };
+    return routes[roundKey] || '/dashboard';
+};
+
 /**
  * MockDriveOrchestrator - Master component managing the entire mock drive lifecycle
  * 
@@ -15,7 +25,7 @@ import api from '../services/api';
 export default function MockDriveOrchestrator() {
     const { driveId } = useParams();
     const navigate = useNavigate();
-    const [loading, setLoading] = useState(true);
+    const [, setLoading] = useState(true);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -70,16 +80,6 @@ export default function MockDriveOrchestrator() {
             cancelled = true;
         };
     }, [driveId, navigate]);
-
-    const getRoundRoute = (roundKey) => {
-        const routes = {
-            'aptitude': '/aptitude',
-            'coding': '/coding',
-            'technical_interview': '/interview/retell',  // Use Retell for Mock Drive interviews
-            'hr_interview': '/interview/retell',         // Use Retell for Mock Drive interviews
-        };
-        return routes[roundKey] || '/dashboard';
-    };
 
     if (error) {
         return (

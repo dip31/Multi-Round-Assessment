@@ -331,7 +331,7 @@ export default function AdminReview() {
 
     return (
         <AdminLayout>
-            <div className="max-w-7xl mx-auto space-y-6 pr-0 lg:pr-[500px]">
+            <div className="admin-surface max-w-7xl mx-auto space-y-6 pr-0 lg:pr-[500px]">
                 {toast && <Toast {...toast} onClose={() => setToast(null)} />}
 
                 <div className="flex items-end justify-between">

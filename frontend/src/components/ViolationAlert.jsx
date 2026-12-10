@@ -4,13 +4,12 @@ export default function ViolationAlert({ violation, onDismiss }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    setVisible(true);
     const t = setTimeout(() => {
       setVisible(false);
       onDismiss && onDismiss();
     }, 5000);
     return () => clearTimeout(t);
-  }, [violation]);
+  }, [violation, onDismiss]);
 
   if (!violation || !visible) return null;
 

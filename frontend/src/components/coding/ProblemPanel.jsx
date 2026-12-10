@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Copy, CheckCircle, AlertCircle, Info } from 'lucide-react';
 
 const DIFFICULTY_STYLES = {
-  easy: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300',
-  medium: 'border-yellow-400/30 bg-yellow-400/10 text-yellow-300',
-  hard: 'border-red-400/30 bg-red-400/10 text-red-300',
+  easy: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  medium: 'border-amber-200 bg-amber-50 text-amber-700',
+  hard: 'border-red-200 bg-red-50 text-red-700',
 };
 
 function formatText(text) {
@@ -35,20 +35,20 @@ function DifficultyBadge({ difficulty }) {
 function Section({ title, icon, children, className = '' }) {
   const [isOpen, setIsOpen] = useState(true);
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/5 overflow-hidden ${className}`}>
+    <div className={`rounded-2xl border border-slate-200 bg-white overflow-hidden ${className}`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between gap-3 p-4 text-left"
         aria-expanded={isOpen}
       >
         <div className="flex items-center gap-2">
-          {icon && <span className="text-slate-400">{icon}</span>}
-          <h5 className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">{title}</h5>
+          {icon && <span className="text-indigo-500">{icon}</span>}
+          <h5 className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">{title}</h5>
         </div>
         {isOpen ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
       </button>
       {isOpen && (
-        <div className="px-4 pb-4 border-t border-white/10">
+        <div className="px-4 pb-4 border-t border-slate-100">
           {children}
         </div>
       )}
@@ -58,41 +58,41 @@ function Section({ title, icon, children, className = '' }) {
 
 function ExampleBlock({ example, index }) {
   return (
-    <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/50 p-4">
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Example {index + 1}</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-white/10 bg-slate-950/60 p-3">
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Input</span>
-            <button className="p-1 rounded hover:bg-white/10 transition" aria-label="Copy input">
+            <button className="p-1 rounded hover:bg-slate-100 transition" aria-label="Copy input">
               <Copy className="w-3 h-3 text-slate-500" />
             </button>
           </div>
-          <pre className="text-xs leading-5 font-mono text-slate-200 overflow-auto whitespace-pre-wrap">
+          <pre className="text-xs leading-5 font-mono text-slate-700 overflow-auto whitespace-pre-wrap">
             {formatText(example.input)}
           </pre>
         </div>
-        <div className="rounded-lg border border-white/10 bg-slate-950/60 p-3">
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Output</span>
-            <button className="p-1 rounded hover:bg-white/10 transition" aria-label="Copy output">
+            <button className="p-1 rounded hover:bg-slate-100 transition" aria-label="Copy output">
               <Copy className="w-3 h-3 text-slate-500" />
             </button>
           </div>
-          <pre className="text-xs leading-5 font-mono text-slate-200 overflow-auto whitespace-pre-wrap">
+          <pre className="text-xs leading-5 font-mono text-slate-700 overflow-auto whitespace-pre-wrap">
             {formatText(example.output)}
           </pre>
         </div>
       </div>
       {example.explanation && (
-        <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/5 p-3">
-          <div className="flex items-center gap-2 text-xs text-cyan-200 mb-1">
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+          <div className="flex items-center gap-2 text-xs text-indigo-700 mb-1">
             <Info className="w-3 h-3" />
             <span className="font-semibold uppercase tracking-[0.15em]">Explanation</span>
           </div>
-          <p className="text-xs leading-6 text-cyan-100">{formatText(example.explanation)}</p>
+          <p className="text-xs leading-6 text-indigo-800">{formatText(example.explanation)}</p>
         </div>
       )}
     </div>
@@ -173,16 +173,16 @@ export default function ProblemPanel({ problem }) {
   }
 
   return (
-    <aside className="flex flex-col h-full overflow-hidden border-r border-white/10 bg-slate-950/50">
+    <aside className="flex flex-col h-full overflow-hidden border-r border-slate-200 bg-slate-50">
       <div className="flex h-full flex-col">
-        <div className="border-b border-white/10 px-6 py-5 flex-shrink-0">
+        <div className="border-b border-slate-200 px-6 py-5 flex-shrink-0 bg-white">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div className="min-w-0">
-              <h3 className="text-xl font-bold text-white truncate">{problem.title}</h3>
+              <h3 className="text-xl font-bold text-slate-900 truncate">{problem.title}</h3>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <DifficultyBadge difficulty={problem.difficulty} />
                 {(problem.tags || []).slice(0, 3).map((tag) => (
-                  <span key={tag} className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                  <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-slate-500">
                     {tag}
                   </span>
                 ))}
@@ -191,16 +191,16 @@ export default function ProblemPanel({ problem }) {
           </div>
           
           {problem.input_format && (
-            <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <h5 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 mb-1">Input Format</h5>
-              <p className="text-xs text-slate-300">{formatText(problem.input_format)}</p>
+              <p className="text-xs text-slate-700">{formatText(problem.input_format)}</p>
             </div>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <Section title="Problem Description" icon={<Info className="w-3 h-3" />}>
-            <div className="whitespace-pre-wrap text-sm leading-7 text-slate-200">
+            <div className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
               {renderMultiline(problem.description)}
             </div>
           </Section>
@@ -223,7 +223,7 @@ export default function ProblemPanel({ problem }) {
 
           {problem.output_format && (
             <Section title="Output Format" icon={<Info className="w-3 h-3" />}>
-              <p className="text-sm leading-6 text-slate-200 whitespace-pre-wrap">{formatText(problem.output_format)}</p>
+              <p className="text-sm leading-6 text-slate-700 whitespace-pre-wrap">{formatText(problem.output_format)}</p>
             </Section>
           )}
 
