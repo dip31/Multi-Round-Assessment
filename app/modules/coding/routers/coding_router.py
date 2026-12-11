@@ -251,7 +251,15 @@ def finish_round(db: Session = Depends(get_db), current_user=Depends(get_current
 	score = finalize_coding_round(db, active_round.id)
 	from app.services.proctoring_service import stop_proctoring_session
 	stop_proctoring_session(db, active_round.session_id)
-	return {"status": "finalized", "round_score": score}
+	
+	# Advance Mock Drive if applicable (no-op for standalone sessions)
+	from app.services.mock_drive_service import try_advance_mock_drive
+	mock_drive_advance = try_advance_mock_drive(db, active_round.session_id)
+	
+	response = {"status": "finalized", "round_score": score}
+	if mock_drive_advance:
+		response["mock_drive"] = mock_drive_advance
+	return response
 
 
 @router.get("/submission/{submission_id}", response_model=CodingSubmissionStatusResponse)

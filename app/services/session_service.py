@@ -230,7 +230,12 @@ def get_owned_round(
 def get_active_session(
     db: Session, user_id: int, *, for_update: bool = False
 ) -> Optional[AssessmentSession]:
-    """Return the user's active session, expiring it first when necessary."""
+    """Return the user's active session, expiring it first when necessary.
+    
+    WARNING: This is a GLOBAL getter that returns ANY active session.
+    For context-aware retrieval, use get_active_session_for_context() or
+    get_active_session_for_mode() instead.
+    """
     _expire_stale_session(db, user_id)
     query = db.query(AssessmentSession).filter(
         AssessmentSession.user_id == user_id,
@@ -239,6 +244,84 @@ def get_active_session(
     if for_update:
         query = query.with_for_update()
     return query.order_by(AssessmentSession.id.desc()).first()
+
+
+def get_active_session_for_context(
+    db: Session,
+    user_id: int,
+    mode: Optional[str] = None,
+    purpose: Optional[str] = None,
+    mock_drive_id: Optional[int] = None,
+    *,
+    for_update: bool = False
+) -> Optional[AssessmentSession]:
+    """Return the user's active session filtered by assessment context.
+    
+    This prevents session conflicts between different assessment types:
+    - Practice sessions (mode="practice", purpose="practice")
+    - Faculty assignments (mode="practice", purpose="faculty_assignment:{id}")
+    - Mock Drives (mode="mock_drive", mock_drive_id={id})
+    
+    Args:
+        user_id: User ID
+        mode: Context mode filter ("practice", "mock_drive", etc.)
+        purpose: Context purpose filter (e.g., "practice", "faculty_assignment:123")
+        mock_drive_id: Mock Drive ID filter
+        for_update: Whether to lock the row
+        
+    Returns:
+        AssessmentSession matching the context filters, or None
+    """
+    _expire_stale_session(db, user_id)
+    
+    query = (
+        db.query(AssessmentSession)
+        .join(AssessmentContext, AssessmentSession.context_id == AssessmentContext.id)
+        .filter(
+            AssessmentSession.user_id == user_id,
+            AssessmentSession.status == "in_progress",
+        )
+    )
+    
+    # Apply context filters
+    if mode is not None:
+        query = query.filter(AssessmentContext.mode == mode)
+    if purpose is not None:
+        query = query.filter(AssessmentContext.purpose == purpose)
+    if mock_drive_id is not None:
+        query = query.filter(AssessmentContext.mock_drive_id == mock_drive_id)
+    
+    if for_update:
+        query = query.with_for_update()
+    
+    return query.order_by(AssessmentSession.id.desc()).first()
+
+
+def get_active_session_for_mode(
+    db: Session,
+    user_id: int,
+    mode: str,
+    *,
+    for_update: bool = False
+) -> Optional[AssessmentSession]:
+    """Return the user's active session for a specific assessment mode.
+    
+    Convenience wrapper around get_active_session_for_context() for mode-only filtering.
+    
+    Args:
+        user_id: User ID
+        mode: Assessment mode ("practice", "mock_drive", etc.)
+        for_update: Whether to lock the row
+        
+    Returns:
+        AssessmentSession matching the mode, or None
+    """
+    return get_active_session_for_context(
+        db=db,
+        user_id=user_id,
+        mode=mode,
+        for_update=for_update
+    )
 
 
 def is_mock_drive_session(db: Session, session: AssessmentSession) -> bool:
@@ -264,15 +347,33 @@ def create_session(db: Session, user_id: int, context_id: Optional[int] = None) 
     """Start or return the user's existing active session idempotently.
 
     M2-E: Context-aware session creation.
-    - If context_id provided, uses policy from context
-    - Otherwise falls back to legacy behavior
+    - If context_id provided, returns existing session with same context_id or creates new one
+    - Allows multiple active sessions per user (one per context)
+    - If no context_id provided, falls back to legacy global single-session behavior
     """
     # A stable per-user row lock serializes concurrent first-session creation;
     # locking only an existing session cannot protect the no-session case.
     db.query(User.id).filter(User.id == user_id).with_for_update().first()
-    existing = get_active_session(db, user_id, for_update=True)
-    if existing is not None:
-        return existing
+
+    if context_id is not None:
+        # Context-aware: look for existing active session with THIS context_id
+        existing = (
+            db.query(AssessmentSession)
+            .filter(
+                AssessmentSession.user_id == user_id,
+                AssessmentSession.context_id == context_id,
+                AssessmentSession.status == "in_progress",
+            )
+            .with_for_update()
+            .first()
+        )
+        if existing is not None:
+            return existing
+    else:
+        # Legacy: global single active session per user
+        existing = get_active_session(db, user_id, for_update=True)
+        if existing is not None:
+            return existing
 
     started_at = _now()
 
@@ -293,7 +394,18 @@ def create_session(db: Session, user_id: int, context_id: Optional[int] = None) 
         db.commit()
     except IntegrityError:
         db.rollback()
-        existing = get_active_session(db, user_id)
+        if context_id is not None:
+            existing = (
+                db.query(AssessmentSession)
+                .filter(
+                    AssessmentSession.user_id == user_id,
+                    AssessmentSession.context_id == context_id,
+                    AssessmentSession.status == "in_progress",
+                )
+                .first()
+            )
+        else:
+            existing = get_active_session(db, user_id)
         if existing is None:
             raise
         return existing

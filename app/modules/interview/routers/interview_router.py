@@ -1357,7 +1357,11 @@ async def complete_interview(
     else:
         logger.info(f"Interview {interview_id}: analysis deferred until transcript finalization")
     
-    return {
+    # Advance Mock Drive if applicable (no-op for standalone sessions)
+    from app.services.mock_drive_service import try_advance_mock_drive
+    mock_drive_advance = try_advance_mock_drive(db, linked_round.session_id) if linked_round else None
+    
+    response = {
         "status": "COMPLETED",
         "completion_reason": "USER_SUBMITTED",
         "analysis_status": analysis_status,
@@ -1366,6 +1370,9 @@ async def complete_interview(
         "performance_score": round(sum(scores) / max(len(scores), 1), 2),
         "completion_ratio": round(len(turns) / max(interview.total_turns, 1), 2),
     }
+    if mock_drive_advance:
+        response["mock_drive"] = mock_drive_advance
+    return response
 
 
 @router.post("/session/{interview_id}/retell-transcript")

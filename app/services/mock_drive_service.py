@@ -792,16 +792,17 @@ def start_mock_drive_session(
             detail="Assessment policy not configured. Contact administrator.",
         )
 
-    # End any existing active session for this student first. A Mock-Drive-backed
-    # session is finalized through the Mock Drive lifecycle (per-candidate
-    # completion + competency mapping) instead of the generic session API, so
-    # starting another attempt can never silently bypass the mapping step.
-    # Standalone/practice sessions keep their legacy behavior.
-    existing_session = session_service.get_active_session(db, student_id)
-    if existing_session is not None:
+    # End any existing MOCK DRIVE session for this student first.
+    # A Mock-Drive-backed session is finalized through the Mock Drive lifecycle
+    # (per-candidate completion + competency mapping) instead of the generic
+    # session API, so starting another mock drive attempt can never silently
+    # bypass the mapping step.
+    # Practice sessions and faculty assignments are independent and are NOT affected.
+    existing_mock_session = session_service.get_active_session_for_mode(db, student_id, mode="mock_drive")
+    if existing_mock_session is not None:
         old_ctx = (
             db.query(AssessmentContext)
-            .filter(AssessmentContext.id == existing_session.context_id)
+            .filter(AssessmentContext.id == existing_mock_session.context_id)
             .first()
         )
         old_drive = (
@@ -812,9 +813,9 @@ def start_mock_drive_session(
             else None
         )
         if old_ctx is not None and old_drive is not None:
-            _finalize_mock_drive(db, old_drive, old_ctx, existing_session)
+            _finalize_mock_drive(db, old_drive, old_ctx, existing_mock_session)
         else:
-            session_service.complete_session(db, existing_session.id, student_id)
+            session_service.complete_session(db, existing_mock_session.id, student_id)
 
     # Create an AssessmentContext for this mock drive attempt
     drive_snapshot = get_drive_blueprint_snapshot(db, drive)

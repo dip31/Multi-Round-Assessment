@@ -43,6 +43,7 @@ from app.services.session_service import (
     create_session,
     get_active_round,
     get_active_session,
+    get_active_session_for_context,
     get_owned_round,
     get_owned_session,
     get_user_active_round,
@@ -213,6 +214,7 @@ def start_practice(
 
     if bool(payload.assignment_id) != bool(payload.assessment_round_id):
         raise HTTPException(status_code=400, detail="Both assignment_id and assessment_round_id are required for an assigned round.")
+    
     assigned = None
     if payload.assignment_id is not None:
         assigned = validate_assigned_round_start(
@@ -223,7 +225,21 @@ def start_practice(
         if assigned_definition.round_type != payload.round_type or configured_type != payload.practice_type:
             raise HTTPException(status_code=400, detail="Requested engine type does not match the assigned round configuration.")
 
-    existing_session = get_active_session(db, current_user.id)
+    # Context-aware session retrieval: 
+    # - For faculty assignments, check for sessions belonging to this specific assignment
+    # - For independent practice, check for general practice sessions
+    # - Don't block faculty assignments with unrelated practice sessions
+    if payload.assignment_id is not None:
+        # Faculty assignment: look for session with this specific assignment context
+        assignment_purpose = f"faculty_assignment:{payload.assignment_id}"
+        existing_session = get_active_session_for_context(
+            db, current_user.id, mode="practice", purpose=assignment_purpose
+        )
+    else:
+        # Independent practice: look for general practice sessions only
+        existing_session = get_active_session_for_context(
+            db, current_user.id, mode="practice", purpose="practice"
+        )
 
     if existing_session is not None:
         # Resume or switch: return existing active session and round.
