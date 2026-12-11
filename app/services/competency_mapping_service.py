@@ -465,7 +465,7 @@ def _map_coding_round(
     )
     for submission in submissions:
         problem = submission.problem
-        tags = list(problem.tags_list or []) if problem is not None else []
+        tags = list(problem.tags or []) if problem is not None else []
         for tag in tags:
             competency = match_competency_for_topic(competencies, tag)
             if competency is None:

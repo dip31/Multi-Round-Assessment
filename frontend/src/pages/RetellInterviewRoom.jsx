@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { retellClient } from '../services/interviewService';
+import { retellClient, startInterview } from '../services/interviewService';
 import { getInterviewStatus, saveRetellTranscript } from '../services/interviewService';
 import AdvancedProctoringMonitor from '../components/AdvancedProctoringMonitor';
 import ProctoringVideoDisplay from '../components/ProctoringVideoDisplay';
@@ -90,6 +90,7 @@ export default function RetellInterviewRoom() {
     );
     const retellIceServers = retellIceServersRef.current;
     const [proctoringSessionId, setProctoringSessionId] = useState(null);
+    const [interviewStarted, setInterviewStarted] = useState(false);
     
     const proctoring = useAdvancedProctoring(proctoringSessionId, null);
     
@@ -118,6 +119,113 @@ export default function RetellInterviewRoom() {
         setRoomState(STATES.COMPLETE);
     }, [interviewId, proctoring]);
 
+    // Initialize Retell Web Call - Moved before startInterviewSession to fix hoisting issue
+    const initializeRetell = useCallback(async () => {
+        if (isInitializedRef.current) {
+            console.log('[RetellDiag] Already initialized, skipping duplicate call');
+            return;
+        }
+        
+        console.log('[RetellDiag] Starting initialization...');
+        isInitializedRef.current = true;
+        
+        setRoomState(STATES.CONNECTING);
+        setConnectionStatus('connecting');
+        setRecordingSeconds(0);
+        
+        // Read latest from localStorage
+        const currentCallId = localStorage.getItem('retell_call_id');
+        const currentAccessToken = localStorage.getItem('retell_access_token');
+        const currentIceServers = JSON.parse(localStorage.getItem('retell_ice_servers') || '[]');
+        
+        if (!currentCallId || !currentAccessToken) {
+            console.error('[RetellDiag] Missing call_id or access_token in localStorage');
+            setToast({
+                type: 'error',
+                message: 'Retell connection info missing. Please start interview again.',
+            });
+            setRoomState(STATES.ERROR);
+            isInitializedRef.current = false; // Allow retry on error
+            return;
+        }
+        
+        console.log('[RetellDiag] Initializing Retell client with call_id:', currentCallId);
+        console.log('[RetellDiag] Access token:', currentAccessToken ? currentAccessToken.substring(0, 20) + '...' : 'MISSING');
+        console.log('[RetellDiag] ICE servers:', currentIceServers);
+        
+        try {
+            // Ensure any previous connection is cleaned up
+            try {
+                await retellClient.endCall();
+                console.log('[RetellDiag] Cleaned up any previous connection');
+            } catch (cleanupError) {
+                // Ignore cleanup errors - there might not be an active call
+                console.log('[RetellDiag] No previous connection to cleanup');
+            }
+            
+            // Step 1: Initialize the client with call config
+            await retellClient.initialize(currentCallId, currentAccessToken, currentIceServers);
+            console.log('[RetellDiag] Retell client initialized successfully');
+            
+            // Step 2: Start the call (connects WebSocket, WebRTC, starts audio)
+            await retellClient.startCall();
+            console.log('[RetellDiag] Retell call started successfully');
+            
+            setConnectionStatus('connected');
+            setRoomState(STATES.READY);
+            setIsRecording(true);
+            
+            // Start proctoring when interview starts
+            if (proctoringSessionId) {
+                proctoring.startMonitoring?.();
+            }
+            
+            // Start recording timer
+            if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+            timerIntervalRef.current = setInterval(() => {
+                setRecordingSeconds((prev) => prev + 1);
+            }, 1000);
+            
+        } catch (error) {
+            console.error('[RetellDiag] Failed to initialize Retell client:', error);
+            setToast({
+                type: 'error',
+                message: 'Failed to connect to interview service. Please check your microphone and try again.',
+            });
+            setRoomState(STATES.ERROR);
+            isInitializedRef.current = false; // Allow retry on error
+        }
+    }, [proctoringSessionId, proctoring]);
+
+    const startInterviewSession = useCallback(async (poolId) => {
+        try {
+            setRoomState(STATES.CONNECTING);
+            setConnectionStatus('connecting');
+            
+            console.log('[RetellDiag] Calling interview start with pool_id:', poolId);
+            const response = await startInterview(poolId, null, 'retell_hosted');
+            console.log('[RetellDiag] Interview start response:', response);
+            
+            // Store Retell credentials in localStorage
+            localStorage.setItem('interview_id', response.interview_id);
+            localStorage.setItem('retell_call_id', response.retell_call_id);
+            localStorage.setItem('retell_access_token', response.retell_access_token);
+            localStorage.setItem('retell_ice_servers', JSON.stringify(response.retell_ice_servers || []));
+            
+            // Trigger re-render and initialize Retell
+            setInterviewStarted(true);
+            await initializeRetell();
+            
+        } catch (error) {
+            console.error('[RetellDiag] Failed to start interview session:', error);
+            setToast({
+                type: 'error',
+                message: error.response?.data?.detail || 'Failed to start interview. Please try again.',
+            });
+            setRoomState(STATES.ERROR);
+        }
+    }, [initializeRetell]);
+
     // Check if interview_id exists
     useEffect(() => {
         if (!interviewId) {
@@ -130,19 +238,26 @@ export default function RetellInterviewRoom() {
                 navigate('/dashboard');
             }, 3000);
         } else if (!retellCallId || !retellAccessToken) {
-            console.error('Retell connection info not found');
-            queueMicrotask(() => setToast({
-                type: 'error',
-                message: 'Retell connection info missing. Please start interview again.',
-            }));
-            setTimeout(() => {
-                navigate('/dashboard');
-            }, 3000);
+            // Check if we have a pool_id from mock drive to start the interview
+            const poolId = localStorage.getItem('mock_drive_pool_id');
+            if (poolId) {
+                console.log('[RetellDiag] Starting interview with pool_id:', poolId);
+                startInterviewSession(poolId);
+            } else {
+                console.error('Retell connection info not found and no pool_id available');
+                queueMicrotask(() => setToast({
+                    type: 'error',
+                    message: 'Retell connection info missing. Please start interview again.',
+                }));
+                setTimeout(() => {
+                    navigate('/dashboard');
+                }, 3000);
+            }
         } else {
             console.log('Interview ID found:', interviewId);
             console.log('Retell Call ID:', retellCallId);
         }
-    }, [interviewId, retellCallId, retellAccessToken, navigate]);
+    }, [interviewId, retellCallId, retellAccessToken, navigate, startInterviewSession]);
 
     useEffect(() => {
         if (!interviewId) return;
@@ -157,17 +272,22 @@ export default function RetellInterviewRoom() {
 
         const unsubscribeTranscript = retellClient.onTranscript((transcriptData, turntaking) => {
             console.log('[RetellDiag:React] onTranscript callback fired, utterances count:', transcriptData.length, 'turntaking:', turntaking);
+            console.log('[RetellDiag:React] Transcript data:', JSON.stringify(transcriptData, null, 2));
             liveTranscriptRef.current = transcriptData;
             setLiveTranscript(transcriptData);
             
             if (transcriptData.length > 0) {
                 const latestUser = [...transcriptData].reverse().find(u => u.role === 'user');
                 if (latestUser) {
+                    console.log('[RetellDiag:React] Latest user utterance:', latestUser.content);
                     setTranscript(latestUser.content);
                 }
-                if (voiceMode === 'edi5_core') {
-                    const latestAgent = [...transcriptData].reverse().find(u => u.role === 'agent');
-                    if (latestAgent) setCurrentQuestion(latestAgent.content);
+                const latestAgent = [...transcriptData].reverse().find(u => u.role === 'agent');
+                if (latestAgent) {
+                    console.log('[RetellDiag:React] Latest agent utterance:', latestAgent.content);
+                    if (voiceMode === 'edi5_core') {
+                        setCurrentQuestion(latestAgent.content);
+                    }
                 }
             }
         });
@@ -211,39 +331,6 @@ export default function RetellInterviewRoom() {
     useEffect(() => {
         console.log('[RetellDiag:React] liveTranscript state length:', liveTranscript.length);
     }, [liveTranscript]);
-
-    // Initialize Retell Web Call
-    const initializeRetell = useCallback(async () => {
-        if (isInitializedRef.current) return;
-        isInitializedRef.current = true;
-        
-        setRoomState(STATES.CONNECTING);
-        setConnectionStatus('connecting');
-        setRecordingSeconds(0);
-        
-        console.log('[RetellDiag] Retell init - callId:', retellCallId);
-        console.log('[RetellDiag] Retell init - accessToken:', retellAccessToken ? retellAccessToken.substring(0, 20) + '...' : 'MISSING');
-        console.log('[RetellDiag] Retell init - iceServers:', retellIceServers);
-        
-        try {
-            // Initialize Retell client
-            await retellClient.initialize(retellCallId, retellAccessToken, retellIceServers);
-            
-            // Start the call (connects WebSocket, WebRTC, starts audio)
-            await retellClient.startCall();
-            setIsRecording(true);
-            setRoomState(STATES.READY);
-            setConnectionStatus('connected');
-            
-        } catch (error) {
-            console.error('[RetellDiag] Failed to initialize Retell:', error);
-            setToast({
-                type: 'error',
-                message: 'Failed to connect to Retell. Please retry or contact support; this interview will not switch providers automatically.',
-            });
-            setRoomState(STATES.ERROR);
-        }
-    }, [retellCallId, retellAccessToken, retellIceServers]);
 
     const handleViewReport = () => {
         navigate(`/interview/report/${interviewId}`);
@@ -309,7 +396,7 @@ export default function RetellInterviewRoom() {
 
     // Initialize on mount — run exactly once per session
     useEffect(() => {
-        if (interviewId && retellCallId && retellAccessToken) {
+        if (interviewId && retellCallId && retellAccessToken && !isInitializedRef.current) {
             queueMicrotask(() => initializeRetell());
         }
         
@@ -317,9 +404,10 @@ export default function RetellInterviewRoom() {
             clearInterval(timerIntervalRef.current);
             clearInterval(tipPollingRef.current);
             retellClient.endCall().catch(() => {});
-            isInitializedRef.current = false;
+            // DON'T reset isInitializedRef here - causes re-initialization on re-renders
         };
-    }, [initializeRetell, interviewId, retellCallId, retellAccessToken]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [interviewId, retellCallId, retellAccessToken]); // Remove initializeRetell from deps to prevent loop
 
     // Get phase color
     const getPhaseColor = (p) => {

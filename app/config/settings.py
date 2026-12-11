@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     # Skip expensive model warmups during local development so auth/session
     # endpoints become available immediately after startup.
     SKIP_HEAVY_STARTUP: bool = True
+    # ── TPO Dashboard Demo Mode ─────────────────────────────────────────
+    VITE_TPO_DEMO_MODE: bool = False
     # ── Session & Assessment Settings
     SESSION_TIMEOUT_MINUTES: int = 180
     # ── Coding Round

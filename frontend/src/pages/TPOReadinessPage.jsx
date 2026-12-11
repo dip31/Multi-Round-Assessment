@@ -28,7 +28,6 @@ import {
     safeAssessmentLabel,
 } from '../utils/readinessCharts';
 import { codingSkillGapPresentation } from '../utils/competencyGapDemoData';
-import { withReadinessDemoValues } from '../utils/readinessDemoData';
 
 const PERIODS = [
     { value: '7', label: 'Last 7 days' },
@@ -262,10 +261,7 @@ export default function TPOReadinessPage() {
     // This isolated display-only fallback decorates copied rows for this table.
     // The API payload remains authoritative for every other dashboard section.
     const sortedTableDrives = useMemo(() => sortDriveRowsAlphabetically(byDrive), [byDrive]);
-    const tableDrives = useMemo(
-        () => withReadinessDemoValues(sortedTableDrives),
-        [sortedTableDrives],
-    );
+    const tableDrives = sortedTableDrives;
 
     // Drive table shows at most 10 rows until the user expands it.
     const driveView = useMemo(
@@ -299,6 +295,12 @@ export default function TPOReadinessPage() {
                         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                             Readiness Analytics
                         </h1>
+                        <div
+                            className="inline-flex mt-2 px-2.5 py-1 rounded-md border border-amber-300 bg-amber-50 text-[10px] font-black tracking-wider text-amber-800"
+                            data-testid="tpo-demo-data-label"
+                        >
+                            DEMO DATA — FOR PRESENTATION PURPOSES ONLY
+                        </div>
                         <p className="text-sm text-slate-500 mt-1">
                             Drive activity, candidate preparedness and competency insights
                         </p>

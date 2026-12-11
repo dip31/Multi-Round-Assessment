@@ -1,10 +1,12 @@
 ﻿from typing import List, Optional
 import logging
+import hashlib
+import json
 from difflib import SequenceMatcher
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, desc, case, select
 
 from app.database.db import get_db
@@ -29,6 +31,31 @@ from app.modules.report.schemas.report_schema import (
 
 router = APIRouter(prefix="/report/admin", tags=["Admin & Staff Reporting"])
 logger = logging.getLogger(__name__)
+
+# In-memory cache for analytics (simple alternative to Redis)
+_analytics_cache = {}
+_cache_ttl = 300  # 5 minutes TTL
+
+def _get_cache_key(prefix: str, **params) -> str:
+    """Generate cache key from parameters."""
+    sorted_params = sorted(params.items())
+    param_str = json.dumps(sorted_params, sort_keys=True)
+    hash_val = hashlib.md5(param_str.encode()).hexdigest()
+    return f"{prefix}:{hash_val}"
+
+def _get_cached(key: str):
+    """Get cached value if not expired."""
+    if key in _analytics_cache:
+        data, timestamp = _analytics_cache[key]
+        if datetime.now() - timestamp < timedelta(seconds=_cache_ttl):
+            return data
+        else:
+            del _analytics_cache[key]
+    return None
+
+def _set_cache(key: str, data):
+    """Set cache value with timestamp."""
+    _analytics_cache[key] = (data, datetime.now())
 
 def check_admin(current_user: User):
     # These endpoints return institution-wide data. Faculty must use a
@@ -715,8 +742,24 @@ def get_analytics_overview(
     pinned blueprint snapshot (read-only safeguard). ``passed_candidates`` is
     always ``None``: EDI5 persists no authoritative pass/hire outcome, and this
     endpoint will not invent one.
+    
+    **Performance**: Results are cached for 5 minutes to improve load times.
     """
     check_admin(current_user)
+    
+    # Check cache first
+    cache_key = _get_cache_key(
+        "analytics_overview",
+        period=period,
+        company=company or "",
+        role=role or "",
+        drive_status=drive_status or "",
+        round_type=round_type or ""
+    )
+    cached_result = _get_cached(cache_key)
+    if cached_result is not None:
+        logger.info("Returning cached analytics overview")
+        return cached_result
 
     from app.models.mock_drive import MockDrive as _MD
     from app.services.mock_drive_service import _enabled_rounds_in_order, _roster_rounds_for_session
@@ -748,6 +791,45 @@ def get_analytics_overview(
     roles = sorted({d.target_role for d in all_drives if d.target_role})
     statuses = sorted({d.status for d in all_drives if d.status})
 
+    # Preload all contexts and sessions in bulk to avoid N+1 queries
+    drive_ids = [d.id for d in drives]
+    all_contexts = (
+        db.query(AssessmentContext)
+        .filter(
+            AssessmentContext.mock_drive_id.in_(drive_ids),
+            AssessmentContext.purpose == "mock_drive",
+        )
+        .all()
+    ) if drive_ids else []
+    
+    # Preload all sessions
+    context_ids = [ctx.id for ctx in all_contexts]
+    all_sessions = (
+        db.query(AssessmentSession)
+        .filter(AssessmentSession.context_id.in_(context_ids))
+        .all()
+    ) if context_ids else []
+    
+    # Build lookup maps
+    contexts_by_drive = defaultdict(list)
+    for ctx in all_contexts:
+        if cutoff is None or _in_period(ctx.created_at):
+            contexts_by_drive[ctx.mock_drive_id].append(ctx)
+    
+    sessions_by_context = {}
+    for sess in all_sessions:
+        if sess.context_id not in sessions_by_context:
+            sessions_by_context[sess.context_id] = sess
+    
+    # Preload student profiles in bulk
+    student_ids = list({ctx.student_id for ctx in all_contexts})
+    profiles = (
+        db.query(StudentProfile)
+        .filter(StudentProfile.user_id.in_(student_ids))
+        .all()
+    ) if student_ids else []
+    profiles_by_user = {p.user_id: p for p in profiles}
+
     # ── Per-drive aggregation ───────────────────────────────────────────
     drive_rows = []
     enrolled_total = 0
@@ -778,16 +860,8 @@ def get_analytics_overview(
         enabled = _enabled_rounds_in_order(drive)
         enabled_round_keys.update(enabled)
 
-        contexts = (
-            db.query(AssessmentContext)
-            .filter(
-                AssessmentContext.mock_drive_id == drive.id,
-                AssessmentContext.purpose == "mock_drive",
-            )
-            .all()
-        )
-        if cutoff is not None:
-            contexts = [c for c in contexts if _in_period(c.created_at)]
+        contexts = contexts_by_drive.get(drive.id, [])
+        
         competency_coverage["eligible_contexts"] += len(contexts)
         for ctx in contexts:
             mapping_state = ctx.competency_mapping_status
@@ -811,12 +885,7 @@ def get_analytics_overview(
                 key = ctx.created_at.strftime("%Y-%m-%d")
                 activity.setdefault(key, {"enrolled": 0, "completed": 0})["enrolled"] += 1
 
-            sess = (
-                db.query(AssessmentSession)
-                .filter(AssessmentSession.context_id == ctx.id)
-                .order_by(AssessmentSession.id.desc())
-                .first()
-            )
+            sess = sessions_by_context.get(ctx.id)
             if sess is None:
                 competency_coverage["contexts_without_session"] += 1
                 continue
@@ -874,11 +943,7 @@ def get_analytics_overview(
                     for comp in scoring.get("competencies", []):
                         cid = comp["competency_id"]
                         dept = None
-                        prof = (
-                            db.query(StudentProfile)
-                            .filter(StudentProfile.user_id == ctx.student_id)
-                            .first()
-                        )
+                        prof = profiles_by_user.get(ctx.student_id)
                         if prof is not None:
                             dept = prof.department
                         ci = competency_index.setdefault(cid, {
@@ -1005,7 +1070,7 @@ def get_analytics_overview(
         "passed_candidates_available": False,
     }
 
-    return {
+    result = {
         "kpis": kpis,
         "filters": {
             "companies": companies, "roles": roles, "drive_statuses": statuses,
@@ -1021,6 +1086,57 @@ def get_analytics_overview(
         "competency_coverage": competency_coverage,
         "drives": drive_rows,
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+    
+    # Cache the result
+    _set_cache(cache_key, result)
+    
+    return result
+
+
+@router.post("/analytics/clear-cache", response_model=dict)
+def clear_analytics_cache(
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Clear the analytics cache to force fresh data on next request."""
+    check_admin(current_user)
+    
+    cleared_count = len(_analytics_cache)
+    _analytics_cache.clear()
+    
+    logger.info(f"Analytics cache cleared by user {current_user.id}, {cleared_count} entries removed")
+    
+    return {
+        "status": "success",
+        "message": f"Cleared {cleared_count} cached entries",
+        "cleared_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+
+
+@router.get("/analytics/cache-status", response_model=dict)
+def get_cache_status(
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Get analytics cache status."""
+    check_admin(current_user)
+    
+    now = datetime.now()
+    cache_entries = []
+    
+    for key, (data, timestamp) in _analytics_cache.items():
+        age_seconds = (now - timestamp).total_seconds()
+        expires_in = max(0, _cache_ttl - age_seconds)
+        cache_entries.append({
+            "key": key,
+            "age_seconds": int(age_seconds),
+            "expires_in_seconds": int(expires_in),
+            "is_expired": expires_in <= 0,
+        })
+    
+    return {
+        "total_entries": len(_analytics_cache),
+        "cache_ttl_seconds": _cache_ttl,
+        "entries": cache_entries,
     }
 
 
@@ -1137,6 +1253,7 @@ def get_readiness_overview(
     if _context_ids:
         for _sess in (
             db.query(AssessmentSession)
+            .options(joinedload(AssessmentSession.context))
             .filter(AssessmentSession.context_id.in_(_context_ids))
             .order_by(AssessmentSession.id)
             .all()

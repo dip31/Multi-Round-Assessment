@@ -84,7 +84,14 @@ def snapshot_for_assessment_context(
 def get_session_blueprint_snapshot(
     db: Session, session: AssessmentSession
 ) -> Optional[dict[str, Any]]:
-    context = session.context
+    # Try to get context via relationship first (if session is attached)
+    context = None
+    try:
+        context = session.context
+    except Exception:
+        # Session might be detached, fall back to querying
+        pass
+    
     if context is None and session.context_id is not None:
         context = (
             db.query(AssessmentContext)

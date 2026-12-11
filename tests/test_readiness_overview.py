@@ -380,8 +380,7 @@ def test_coding_skill_gap_uses_persisted_scores_and_counts_attempt_once():
         coding_round = AssessmentRound(
             session_id=seeded["session_id"], round_type="coding", status="completed", score=0.8
         )
-        problem = CodingProblem(title="Arrays", description="Array task", difficulty="easy")
-        problem.tags_list = ["Arrays"]
+        problem = CodingProblem(title="Arrays", description="Array task", difficulty="easy", tags=["Arrays"])
         db.add_all([coding_round, problem])
         db.flush()
         db.add_all([

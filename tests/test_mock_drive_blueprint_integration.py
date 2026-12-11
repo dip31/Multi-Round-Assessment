@@ -1218,9 +1218,9 @@ def test_coding_problem_topic_accessor_accepts_postgresql_text_array():
         title="PostgreSQL tags",
         description="Tags loaded from PostgreSQL text[]",
         difficulty="medium",
+        tags=["Arrays"],
     )
-    problem.tags = ["Arrays"]
-    assert problem.tags_list == ["Arrays"]
+    assert problem.tags == ["Arrays"]
 
 
 def test_blueprint_generation_full_mock_drive_flow(
@@ -1267,8 +1267,8 @@ def test_blueprint_generation_full_mock_drive_flow(
             title=f"{topic_name} {difficulty}",
             description="Return a value computed from the input.",
             difficulty=difficulty,
+            tags=[topic_name],
         )
-        problem.tags_list = [topic_name]
         db_session.add(problem)
     db_session.commit()
 
@@ -2177,8 +2177,8 @@ def _add_coding_problem(db_session, topic, difficulty):
         title=f"{topic} {difficulty}",
         description="Return a value computed from the input.",
         difficulty=difficulty,
+        tags=[topic],
     )
-    problem.tags_list = [topic]
     db_session.add(problem)
     db_session.flush()
     return problem
@@ -3362,8 +3362,8 @@ def test_g6_result_endpoint_partial_drive(
             title=f"{topic_name} {difficulty}",
             description="Return a value computed from the input.",
             difficulty=difficulty,
+            tags=[topic_name],
         )
-        problem.tags_list = [topic_name]
         db_session.add(problem)
     db_session.commit()
 

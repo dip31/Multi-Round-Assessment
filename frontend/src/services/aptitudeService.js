@@ -32,3 +32,8 @@ export const getResult = async () => {
     const response = await api.get('/aptitude/result');
     return response.data;
 };
+
+export const finishRound = async () => {
+    const response = await api.post('/aptitude/finish');
+    return response.data;
+};

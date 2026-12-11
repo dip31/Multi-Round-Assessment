@@ -99,28 +99,37 @@ export default function CodingRoundV2() {
     });
 
     try {
-      await finishRound();
+      const finishResponse = await finishRound();
+      console.log('[MOCK_DRIVE_DIAGNOSTIC] finishRound response:', finishResponse);
       
       // Check if this is a mock drive session - CRITICAL CONDITION
       const hasMockDriveId = mockDriveContext?.mock_drive_id;
       
-      console.log('[MOCK_DRIVE_DIAGNOSTIC] After finishRound, checking navigation', {
-        isMockDrive,
-        hasMockDriveId,
-        mockDriveContext,
-        will_navigate_to: hasMockDriveId ? 'inter-round' : 'results',
-      });
-      
       if (isMockDrive && hasMockDriveId) {
-        // For mock drive, navigate to inter-round instead of results
         const driveId = mockDriveContext.mock_drive_id;
-        const targetUrl = getMockDriveCompletionUrl(driveId);
-        console.log('[MOCK_DRIVE_DIAGNOSTIC] ✅ Navigating to Mock Drive inter-round', {
-          driveId,
-          targetUrl,
-        });
-        navigate(targetUrl);
-        return;  // EARLY RETURN - prevent results navigation
+        const mockDriveAdvance = finishResponse.mock_drive;
+        
+        if (mockDriveAdvance) {
+          // Mock drive advanced - check if there's a next round
+          if (mockDriveAdvance.current_round && mockDriveAdvance.status === 'in_progress') {
+            // Next round is ready - navigate to orchestrator which will route to it
+            console.log('[MOCK_DRIVE_DIAGNOSTIC] Next round ready, navigating to orchestrator', {
+              current_round: mockDriveAdvance.current_round,
+            });
+            navigate(`/mock-drive/${driveId}/orchestrator`, { replace: true });
+            return;
+          } else if (mockDriveAdvance.status === 'completed') {
+            // All rounds completed - go to completion
+            console.log('[MOCK_DRIVE_DIAGNOSTIC] Mock drive completed, navigating to completion');
+            navigate(`/mock-drive/${driveId}/completion`, { replace: true });
+            return;
+          }
+        }
+        
+        // Fallback: navigate to orchestrator to let it determine the state
+        console.log('[MOCK_DRIVE_DIAGNOSTIC] Fallback: navigating to orchestrator');
+        navigate(`/mock-drive/${driveId}/orchestrator`, { replace: true });
+        return;
       }
       
       // Only reach here if NOT Mock Drive

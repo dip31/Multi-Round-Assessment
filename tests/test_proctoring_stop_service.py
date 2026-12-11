@@ -1,5 +1,3 @@
-import json
-
 from sqlalchemy import Column, Integer, MetaData, Table, create_engine
 from sqlalchemy.orm import Session
 
@@ -26,8 +24,7 @@ def test_log_proctoring_event_serializes_metadata_as_json():
             event_metadata={"reason": "round_finished"},
         )
 
-        assert json.loads(event.event_metadata) == {"reason": "round_finished"}
-        assert event.metadata_dict == {"reason": "round_finished"}
+        assert event.event_metadata == {"reason": "round_finished"}
 
 
 def test_stop_proctoring_session_is_idempotent():
@@ -40,4 +37,4 @@ def test_stop_proctoring_session_is_idempotent():
         assert second is not None
         assert first.id == second.id
         assert first.event_type == "PROCTORING_STOPPED"
-        assert "stopped_at" in second.metadata_dict
+        assert "stopped_at" in second.event_metadata

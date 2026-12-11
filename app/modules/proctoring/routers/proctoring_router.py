@@ -141,7 +141,7 @@ def get_proctoring_events(
         {
             "id": event.id,
             "event_type": event.event_type,
-            "event_metadata": event.metadata_dict,
+            "event_metadata": event.event_metadata,
             "created_at": event.created_at.isoformat(),
         }
         for event in events

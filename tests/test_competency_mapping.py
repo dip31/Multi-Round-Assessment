@@ -314,8 +314,7 @@ def _add_aptitude_attempt(db, round_id, topic_name, is_correct=True):
 
 
 def _add_coding_submission(db, round_id, tags):
-    problem = CodingProblem(title="P", description="d", difficulty="medium")
-    problem.tags_list = list(tags)
+    problem = CodingProblem(title="P", description="d", difficulty="medium", tags=list(tags))
     db.add(problem)
     db.flush()
     submission = CodingSubmission(

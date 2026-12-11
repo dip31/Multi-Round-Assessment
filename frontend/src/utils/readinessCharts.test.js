@@ -164,11 +164,11 @@ test('visibleDrives tolerates empty and invalid input', () => {
 
 // ── Page wiring for the charts and drive controls ─────────────────────
 
-test('the readiness page keeps live charts separate from table-only demo presentation data', () => {
+test('the readiness page uses only API-derived chart and table values', () => {
     assert.match(pageSource, /toDepartmentBars\(byDepartment\)/);
     assert.match(pageSource, /visibleDrives\(tableDrives, drivesExpanded\)/);
-    assert.match(pageSource, /withReadinessDemoValues\(sortedTableDrives\)/);
-    assert.match(pageSource, /Illustrative readiness values fill rows without eligible results/);
+    assert.doesNotMatch(pageSource, /withReadinessDemoValues/);
+    assert.match(pageSource, /DEMO DATA — FOR PRESENTATION PURPOSES ONLY/);
 });
 
 test('Cohort Outcomes keeps only Department Readiness and its empty state', () => {

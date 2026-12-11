@@ -22,7 +22,8 @@ from app.models.aptitude import AptitudeAttempt
 from app.models.aptitude import AptitudeRoundQuestion
 from app.models.coding import CodingSubmission
 from app.models.session_problem import SessionProblem
-from app.models.interview import InterviewSession, InterviewTurn
+from app.models.interview import InterviewSession, InterviewTurn, ApprovedQuestionPool
+from app.models.question_pool_generation import GeneratedQuestionPool
 from app.schemas.mock_drive import MockDriveCreate, MockDriveUpdate
 from app.services.assessment_context_service import (
     MODE_MOCK_DRIVE,
@@ -1136,6 +1137,11 @@ def get_mock_drive_status(
                 "redirect_url": "/mock-drive",
             }
 
+    # Check if current_round is actually active
+    active_round_obj = None
+    if active_round:
+        active_round_obj = _mock_round_key_for_round(active_round, enabled)
+    
     return {
         "mock_drive_id": drive.id,
         "company_name": drive.company_name,
@@ -1145,6 +1151,7 @@ def get_mock_drive_status(
         "enabled_rounds": enabled,
         "completed_rounds": completed,
         "current_round": current_round,
+        "active_round": active_round_obj,
         "status": "in_progress",
         "session_id": session.id,
         "redirect_url": ROUND_ROUTES.get(current_round, "/dashboard"),
@@ -1774,7 +1781,7 @@ def get_mock_drive_result(
                         else "unavailable"
                     )
                     problems.append({"problem_id": item.problem_id, "title": item.problem.title if item.problem else None,
-                        "difficulty": item.problem.difficulty if item.problem else None, "tags": item.problem.tags_list if item.problem else [],
+                        "difficulty": item.problem.difficulty if item.problem else None, "tags": item.problem.tags if item.problem else [],
                         "attempted": bool(submissions), "status": best.status if best else (latest_submission.status if latest_submission else "not_attempted"),
                         "evaluation_status": problem_evaluation_status,
                         "score": best.score if best else None, "score_scale": "0_to_1", "execution_time": best.execution_time if best else None,
@@ -2297,6 +2304,37 @@ def start_mock_drive_round(
     if configured_count is not None:
         assessment_round.max_questions = configured_count
     
+    # For interview rounds in blueprint-backed drives, create ApprovedQuestionPool from GeneratedQuestionPool
+    pool_id = None
+    if round_key in ("technical_interview", "hr_interview") and drive.blueprint_id:
+        generated_pool = (
+            db.query(GeneratedQuestionPool)
+            .filter(
+                GeneratedQuestionPool.blueprint_id == drive.blueprint_id,
+                GeneratedQuestionPool.blueprint_version == drive.blueprint_version,
+                GeneratedQuestionPool.round_type == round_key,
+                GeneratedQuestionPool.status == "complete",
+            )
+            .first()
+        )
+        if generated_pool and generated_pool.content:
+            # Create ApprovedQuestionPool from the generated content
+            approved_pool = ApprovedQuestionPool(
+                session_id=session.id,
+                extracted_skills=[],
+                extracted_projects=[],
+                question_pool=generated_pool.content,
+                admin_approved=True,
+                approved_by=None,
+                approved_at=datetime.utcnow(),
+                detected_role=generated_pool.target_role,
+                generation_cache_key=f"mock_drive_{drive.id}_{round_key}",
+                interview_type=round_key.replace("_interview", ""),
+            )
+            db.add(approved_pool)
+            db.flush()
+            pool_id = approved_pool.id
+    
     db.commit()
     
     return {
@@ -2307,6 +2345,7 @@ def start_mock_drive_round(
         "round_id": assessment_round.id,
         "status": assessment_round.status,
         "redirect_url": ROUND_ROUTES.get(round_key, "/dashboard"),
+        "pool_id": pool_id,
     }
 
 

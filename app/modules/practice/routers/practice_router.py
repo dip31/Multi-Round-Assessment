@@ -49,6 +49,7 @@ from app.services.session_service import (
     get_user_active_round,
     start_round,
 )
+from app.services.proctoring_service import stop_proctoring_session
 from app.services.assessment_context_service import (
     create_context,
     get_or_create_practice_context,
@@ -520,6 +521,9 @@ def complete_practice_round(
     if completed is None:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to complete round.")
 
+    # Stop proctoring for this round
+    stop_proctoring_session(db, session.id)
+
     context_obj = None
     if session.context_id:
         from app.services.assessment_context_service import get_context
@@ -614,6 +618,7 @@ def abandon_practice_round(
         raise HTTPException(status_code=404, detail="Session not found.")
     if assessment_round.status == "active":
         complete_round(db, assessment_round.id, current_user.id)
+        stop_proctoring_session(db, session.id)
         _finalize_session_score(db, session.id)
         db.refresh(session)
 
@@ -647,6 +652,7 @@ def abandon_active_practice_round(
         raise HTTPException(status_code=409, detail="The active session is not an independent practice round.")
 
     complete_round(db, active_round.id, current_user.id)
+    stop_proctoring_session(db, session.id)
     _finalize_session_score(db, session.id)
     db.refresh(session)
     return CompleteRoundResponse(
@@ -709,6 +715,7 @@ def advance_practice_round(
     if progression_mode == "independent":
         if assessment_round.status != "completed":
             complete_round(db, assessment_round.id, current_user.id)
+            stop_proctoring_session(db, session.id)
         # Independent practice: round completed, session remains active
         db.refresh(session)
         return AdvanceRoundResponse(
@@ -724,6 +731,7 @@ def advance_practice_round(
         # No next round: complete session.
         if assessment_round.status != "completed":
             complete_round(db, assessment_round.id, current_user.id)
+            stop_proctoring_session(db, session.id)
         _finalize_session_score(db, session.id)
         complete_session(db, session.id, current_user.id)
         db.refresh(session)

@@ -33,8 +33,8 @@ def log_proctoring_event(
     event = ProctoringEvent(
         session_id=session_id,
         event_type=event_type,
+        event_metadata=event_metadata,
     )
-    event.metadata_dict = event_metadata
     
     db.add(event)
     db.commit()

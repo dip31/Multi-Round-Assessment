@@ -255,7 +255,7 @@ def _select_blueprint_coding_problems(
     # Normalize candidate tags for matching
     candidate_data = []
     for c in candidates:
-        tags_list = c.tags_list or []
+        tags_list = c.tags or []
         candidate_data.append({
             'problem': c,
             'difficulty': (c.difficulty or '').lower(),

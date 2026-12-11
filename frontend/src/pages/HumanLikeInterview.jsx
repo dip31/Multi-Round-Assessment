@@ -465,14 +465,28 @@ export default function HumanLikeInterview() {
 
             // Check if this is a mock drive session
             if (isMockDrive && mockDriveContext?.mock_drive_id) {
-                // For mock drive, navigate to inter-round instead of report
                 const driveId = mockDriveContext.mock_drive_id;
-                const targetUrl = getMockDriveCompletionUrl(driveId);
-                console.log('[MOCK_DRIVE_DIAGNOSTIC] Navigating to Mock Drive completion', {
-                    driveId,
-                    targetUrl,
-                });
-                navigate(targetUrl);
+                const mockDriveAdvance = response.data.mock_drive;
+                
+                if (mockDriveAdvance) {
+                    if (mockDriveAdvance.current_round && mockDriveAdvance.status === 'in_progress') {
+                        // Next round is ready - navigate to orchestrator
+                        console.log('[MOCK_DRIVE_DIAGNOSTIC] Next round ready, navigating to orchestrator', {
+                            current_round: mockDriveAdvance.current_round,
+                        });
+                        navigate(`/mock-drive/${driveId}/orchestrator`, { replace: true });
+                        return;
+                    } else if (mockDriveAdvance.status === 'completed') {
+                        // All rounds completed - go to completion
+                        console.log('[MOCK_DRIVE_DIAGNOSTIC] Mock drive completed, navigating to completion');
+                        navigate(`/mock-drive/${driveId}/completion`, { replace: true });
+                        return;
+                    }
+                }
+                
+                // Fallback: navigate to orchestrator
+                console.log('[MOCK_DRIVE_DIAGNOSTIC] Fallback: navigating to orchestrator');
+                navigate(`/mock-drive/${driveId}/orchestrator`, { replace: true });
                 return;
             }
 

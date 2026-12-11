@@ -6,6 +6,7 @@ import PageSkeleton from '../components/shared/PageSkeleton';
 import TPOLayout, { TPOMenuButton } from '../components/TPOLayout';
 import { ClipboardList, Search, SlidersHorizontal, X } from 'lucide-react';
 import { candidateEligibility, filterAndSortCandidates, summarizeCandidates } from '../utils/candidatePool';
+import { generateMockStudents, TPO_MOCK_COHORT_STATS, isDemoMode } from '../utils/tpoMockData';
 
 export default function TPOStudentsPage() {
     const [tpoUser,          setTpoUser]          = useState(null);
@@ -42,7 +43,20 @@ export default function TPOStudentsPage() {
             setCohortStats(statsRes.data);
             setPage(1);
         } catch {
-            setToast({ type: 'error', message: 'Failed to load TPO dashboard data' });
+            if (isDemoMode()) {
+                setTpoUser({
+                    tpo_profile: {
+                        institution: 'Demo Engineering College',
+                    },
+                });
+                const mockStudents = generateMockStudents(120);
+                setStudents(mockStudents);
+                setCohortStats(TPO_MOCK_COHORT_STATS);
+                setPage(1);
+                setToast({ type: 'info', message: 'Showing demo data (VITE_TPO_DEMO_MODE enabled)' });
+            } else {
+                setToast({ type: 'error', message: 'Failed to load TPO dashboard data' });
+            }
         } finally {
             setLoading(false);
         }

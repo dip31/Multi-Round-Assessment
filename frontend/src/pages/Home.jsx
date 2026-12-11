@@ -37,7 +37,16 @@ export default function Home() {
     const studentProfile = profileData?.student_profile || {};
     const displayName = studentProfile.full_name || profileData?.name || 'Student';
     const cgpa = studentProfile.cgpa ?? 0.0;
-    const overallScore = analytics?.overall_score ?? 0;
+    
+    // Fix overall score display - handle cases where it's already multiplied by 100
+    let overallScore = analytics?.overall_score ?? 0;
+    // If the score is greater than 100, it's likely already been multiplied, so divide by 100
+    if (overallScore > 100) {
+        overallScore = overallScore / 100;
+    }
+    // Ensure it's between 0 and 100
+    overallScore = Math.min(100, Math.max(0, overallScore));
+    
     const percentile = analytics?.percentile;
 
     const getGreeting = () => {
@@ -65,7 +74,7 @@ export default function Home() {
     }
 
     const metrics = [
-        { label: 'Overall score', value: `${overallScore}%`, note: 'Latest platform score', tone: 'indigo' },
+        { label: 'Overall score', value: `${Math.round(overallScore)}%`, note: 'Latest platform score', tone: 'indigo' },
         { label: 'Percentile', value: percentile !== null && percentile !== undefined ? `${percentile}th` : 'N/A', note: 'Compared with peers', tone: 'violet' },
         { label: 'Academic record', value: Number(cgpa).toFixed(2), note: 'Current CGPA', tone: 'emerald' },
         { label: 'Resume library', value: resumes.length, note: `CV${resumes.length === 1 ? '' : 's'} available`, tone: 'sky' },

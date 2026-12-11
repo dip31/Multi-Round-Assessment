@@ -59,8 +59,7 @@ from tests.test_competency_mapping import (
 
 
 def _add_coding_submission(db, round_id, tags, score=100.0, status="accepted"):
-    problem = CodingProblem(title="P", description="d", difficulty="medium")
-    problem.tags_list = list(tags)
+    problem = CodingProblem(title="P", description="d", difficulty="medium", tags=list(tags))
     db.add(problem)
     db.flush()
     submission = CodingSubmission(

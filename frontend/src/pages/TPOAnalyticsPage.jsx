@@ -12,6 +12,7 @@ import {
     AlertCircle, ArrowLeft, RefreshCw, Download, TrendingUp,
     Filter, FileText, BarChart3,
 } from 'lucide-react';
+import { TPO_MOCK_ANALYTICS, isDemoMode } from '../utils/tpoMockData';
 
 const PERIODS = [
     { value: '7', label: 'Last 7 days' },
@@ -72,6 +73,7 @@ export default function TPOAnalyticsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [toast, setToast] = useState(null);
+    const [clearingCache, setClearingCache] = useState(false);
 
     const [filters, setFilters] = useState({
         period: 'all', company: '', role: '', drive_status: '',
@@ -90,11 +92,29 @@ export default function TPOAnalyticsPage() {
             const res = await api.get(`/report/admin/analytics/overview${buildQuery(filters)}`);
             setData(res.data);
         } catch (err) {
-            setError(err?.response?.data?.detail || err?.message || 'Failed to load analytics data');
+            if (isDemoMode()) {
+                setData(TPO_MOCK_ANALYTICS);
+                setToast({ type: 'info', message: 'Showing demo data (VITE_TPO_DEMO_MODE enabled)' });
+            } else {
+                setError(err?.response?.data?.detail || err?.message || 'Failed to load analytics data');
+            }
         } finally {
             setLoading(false);
         }
     }, [filters]);
+
+    const clearCache = async () => {
+        setClearingCache(true);
+        try {
+            await api.post('/report/admin/analytics/clear-cache');
+            setToast({ type: 'success', message: 'Cache cleared successfully. Refreshing data...' });
+            await fetchAnalytics();
+        } catch (err) {
+            setToast({ type: 'error', message: 'Failed to clear cache' });
+        } finally {
+            setClearingCache(false);
+        }
+    };
 
     useEffect(() => {
         fetchAnalytics();
@@ -251,7 +271,22 @@ export default function TPOAnalyticsPage() {
         setToast({ type: 'success', message: 'CSV export downloaded' });
     };
 
-    if (loading && !data) return <PageSkeleton variant="light" cardCount={4} />;
+    if (loading && !data) return (
+        <TPOLayout>
+            <div className="tpo-surface max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div className="text-center py-12">
+                    <RefreshCw size={48} className="animate-spin mx-auto text-sky-500 mb-4" />
+                    <h2 className="text-xl font-semibold text-slate-900 mb-2">Loading Analytics</h2>
+                    <p className="text-sm text-slate-500">
+                        Computing drive performance, competency insights, and candidate metrics...
+                    </p>
+                    <p className="text-xs text-slate-400 mt-2">
+                        This may take a few moments on first load. Results are cached for 5 minutes.
+                    </p>
+                </div>
+            </div>
+        </TPOLayout>
+    );
 
     const passedUnavailable = kpis && kpis.passed_candidates == null;
 
@@ -271,10 +306,20 @@ export default function TPOAnalyticsPage() {
                     <div className="flex items-center gap-2">
                         <button
                             onClick={fetchAnalytics}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
+                            disabled={loading}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-                            Refresh
+                            {loading ? 'Loading...' : 'Refresh'}
+                        </button>
+                        <button
+                            onClick={clearCache}
+                            disabled={clearingCache || loading}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-orange-600 hover:text-orange-900 hover:bg-orange-50 border border-orange-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Clear cache and fetch fresh data (use if data seems stale)"
+                        >
+                            <RefreshCw size={15} className={clearingCache ? 'animate-spin' : ''} />
+                            {clearingCache ? 'Clearing...' : 'Clear Cache'}
                         </button>
                         <button
                             onClick={() => navigate('/tpo/dashboard')}

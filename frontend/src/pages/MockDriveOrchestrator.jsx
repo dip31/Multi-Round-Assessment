@@ -47,12 +47,33 @@ export default function MockDriveOrchestrator() {
                     navigate(`/mock-drive/${driveId}/completion`, { replace: true });
                 } else if (status.status === 'in_progress') {
                     // Active session - determine if we're in a round or between rounds
-                    if (status.current_round) {
-                        // There's an active round - check if it needs to be started or is already active
-                        const roundRoute = getRoundRoute(status.current_round);
+                    if (status.active_round) {
+                        // There's an ACTIVE round - go directly to it
+                        const roundRoute = getRoundRoute(status.active_round);
+                        console.log('[MOCK_DRIVE_ORCHESTRATOR] Active round found, navigating to:', roundRoute);
                         navigate(roundRoute, { replace: true });
+                    } else if (status.current_round) {
+                        // There's a next round but it's not active yet - start it
+                        console.log('[MOCK_DRIVE_ORCHESTRATOR] Next round pending, starting:', status.current_round);
+                        try {
+                            const startResponse = await api.post(`/mock-drives/${driveId}/start-round`, {
+                                round_key: status.current_round,
+                                confirmed: true,
+                            });
+                            // Store pool_id for interview rounds
+                            if (startResponse.data.pool_id) {
+                                localStorage.setItem('mock_drive_pool_id', startResponse.data.pool_id);
+                                console.log('[MOCK_DRIVE_ORCHESTRATOR] Stored pool_id:', startResponse.data.pool_id);
+                            }
+                            // After starting, redirect to orchestrator to pick up the active round
+                            navigate(`/mock-drive/${driveId}/orchestrator`, { replace: true });
+                        } catch (e) {
+                            console.error('Failed to start next round:', e);
+                            // Fallback to inter-round
+                            navigate(`/mock-drive/${driveId}/inter-round`, { replace: true });
+                        }
                     } else {
-                        // No active round but session is in progress - check for inter-round
+                        // No current round but session in progress - check for inter-round
                         if (status.completed_rounds && status.completed_rounds.length > 0) {
                             navigate(`/mock-drive/${driveId}/inter-round`, { replace: true });
                         } else {

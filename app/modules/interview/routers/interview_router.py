@@ -828,29 +828,67 @@ async def start_interview(
     if use_retell:
         try:
             # Build agent override for selected interviewer
-            # Note: For retell_hosted, providing a partial retell_llm override crashes Retell.
-            # We rely entirely on the Retell Dashboard agent configuration for hosted mode.
+            # For retell_hosted mode, we'll provide a minimal override with begin_message
+            # to ensure the agent starts asking questions even if dashboard config is incomplete
             agent_override = None
-            if selected_voice_mode != "retell_hosted":
-                agent_override = adapter.build_agent_override_for_interviewer(
-                    interviewer_id=resolved_interviewer_id,
-                    interview_type=interview_phase.lower(),
-                )
-                if dynamic_interviewer and dynamic_interviewer.greeting:
-                    agent_override.setdefault("retell_llm", {})["begin_message"] = dynamic_interviewer.greeting
-
+            
             # Extract questions for both hosted prompt and dynamic variables
             questions = [
                 item.get("question", "").strip()
                 for item in (approved_pool.question_pool or [])[:interview.total_turns]
                 if isinstance(item, dict) and item.get("question")
             ]
-
+            
+            # Build candidate name and greeting
+            candidate_name = current_user.name or current_user.email.split("@")[0]
+            first_question = questions[0] if questions else "Tell me about yourself and your background."
+            
             if selected_voice_mode == "retell_hosted":
-                # We don't need to override the general_prompt here anymore.
-                # The prompt is configured in the Retell dashboard using {{variables}} 
-                # which are populated by the dynamic_variables dict below.
-                pass
+                # For retell_hosted, provide begin_message to ensure agent speaks first
+                # This overrides dashboard config to guarantee questions are asked
+                greeting = f"Hello {candidate_name}! Welcome to your {interview_phase.lower()} interview. I have some questions prepared for you today. Let's get started with the first one: {first_question}"
+                
+                # Build a comprehensive prompt to ensure agent asks all questions
+                questions_text = "\n".join([f"{i+1}. {q}" for i, q in enumerate(questions)])
+                general_prompt = f"""You are conducting a {interview_phase.lower()} interview for {candidate_name}.
+
+Your task is to ask the following questions in order and listen to the candidate's responses:
+
+{questions_text}
+
+Instructions:
+1. You have already asked the first question in your greeting
+2. Listen carefully to the candidate's response
+3. After they finish answering, ask the next question from the list
+4. If their answer is too short or unclear, ask a brief follow-up to get more details
+5. Once you get a satisfactory answer, move to the next question
+6. Continue until all questions have been asked and answered
+7. After the last question, thank them for their time and end the interview
+
+Important:
+- Ask ONE question at a time
+- Wait for the candidate to finish speaking before asking the next question
+- Be professional and encouraging
+- Keep the conversation natural and conversational
+- Do NOT ask questions not in the list above
+"""
+                
+                agent_override = {
+                    "retell_llm": {
+                        "begin_message": greeting,
+                        "general_prompt": general_prompt,
+                        "start_speaker": "agent",  # Ensure agent speaks first
+                        "model_temperature": 0.3,
+                    }
+                }
+            else:
+                # For edi5_core mode, use full override
+                agent_override = adapter.build_agent_override_for_interviewer(
+                    interviewer_id=resolved_interviewer_id,
+                    interview_type=interview_phase.lower(),
+                )
+                if dynamic_interviewer and dynamic_interviewer.greeting:
+                    agent_override.setdefault("retell_llm", {})["begin_message"] = dynamic_interviewer.greeting
             
             # Build dynamic variables
             candidate_name = current_user.name or current_user.email.split("@")[0]
@@ -883,6 +921,16 @@ async def start_interview(
                     else None
                 ),
             )
+            
+            # Log the configuration for debugging
+            logger.info(f"Creating Retell web call for interview {interview.id}")
+            logger.info(f"Voice mode: {selected_voice_mode}")
+            logger.info(f"Agent ID: {effective_agent_id}")
+            logger.info(f"Questions count: {len(questions)}")
+            if agent_override:
+                logger.info(f"Agent override keys: {agent_override.keys()}")
+                if "retell_llm" in agent_override:
+                    logger.info(f"Begin message: {agent_override['retell_llm'].get('begin_message', 'N/A')[:100]}...")
             
             web_call = await adapter.create_web_call(call_config)
             
